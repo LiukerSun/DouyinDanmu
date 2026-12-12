@@ -1,7 +1,7 @@
 const { roomCookies: defaultRoomCookies, mergeCookieHeaders, hasTtwid } = require('./auth-cookie');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const ORIGIN = 'https://live.douyin.com';
-const roomAddressId = /^[A-Za-z0-9]{1,32}$/;
+const roomAddressId = /^[A-Za-z0-9_][A-Za-z0-9._]{0,31}$/;
 const anchorAddressId = /^\d{1,32}$/;
 
 // Protect integer tokens before JSON.parse: both room and user IDs exceed 2^53.

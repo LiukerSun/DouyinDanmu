@@ -45,6 +45,7 @@ async function main() {
   assert.deepEqual(parseRoomInput('www.douyin.com/root/live/148116209031'), { ids: ['148116209031'], invalid: [] });
   assert.equal(parseRoomInput('https://www.douyin.com/live/123').invalid.length, 1);
   assert.equal(parseRoomInput('https://www.douyin.com/root/live/tcgx-9599').invalid.length, 1);
+  assert.deepEqual(parseRoomInput('https://live.douyin.com/DLclub666.、https://live.douyin.com/Shandian1.0、https://live.douyin.com/SiXi_666888。'), { ids: ['DLclub666.', 'Shandian1.0', 'SiXi_666888'], invalid: [] });
   const longRoomId = '1'.repeat(32);
   assert.deepEqual(parseRoomInput(longRoomId), { ids: [longRoomId], invalid: [] });
   assert.equal(douyinRoomUrl({ live_id: anchorId, metadata: { anchor: { id: anchorId } } }), anchorUrl);

@@ -41,6 +41,7 @@ assert.equal(list.get('limit'), '20');
 assert.equal(list.get('offset'), '40');
 assert.throws(() => sessionsQuery('not-a-room', 0), /直播间/, 'Invalid rooms must be rejected before requesting');
 assert.equal(new URLSearchParams(sessionsQuery('tcgx9599', 0)).get('limit'), '20', 'web_rid room IDs are accepted');
+assert.equal(new URLSearchParams(sessionsQuery('Stella1.0', 0)).get('limit'), '20', 'web_rid IDs may contain dots');
 console.log('PASS: sessionsQuery validates the room and builds limit/offset pagination');
 
 const chat = new URLSearchParams(sessionEventsQuery('123', ended, 'chat', '9007199254740993'));

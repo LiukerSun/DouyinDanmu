@@ -41,7 +41,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   return data
 }
 export function parseRoomInput(input: string) {
-  const tokens = input.trim().split(/[\s,，;；]+/).filter(Boolean)
+  const tokens = input.trim().split(/[\s,，;；、。]+/).filter(Boolean)
   const ids: string[] = [], invalid: string[] = []
   for (const token of tokens) {
     let id = /^\d{1,32}$/.test(token) ? token : ''
@@ -50,13 +50,13 @@ export function parseRoomInput(input: string) {
         const url = new URL(/^(?:live|www)\.douyin\.com[/?]/.test(token) ? 'https://' + token : token)
         const host = url.hostname, path = url.pathname
         if (['http:', 'https:'].includes(url.protocol) && host === 'live.douyin.com') {
-          id = path.match(/^\/([A-Za-z0-9]{1,32})\/?$/)?.[1] || ''
+          id = path.match(/^\/([A-Za-z0-9_][A-Za-z0-9._]{0,31})\/?$/)?.[1] || ''
           if (path === '/') {
             const anchors = url.searchParams.getAll('anchor_id')
             if (anchors.length === 1 && /^\d{1,32}$/.test(anchors[0])) id = anchors[0]
           }
         } else if (['http:', 'https:'].includes(url.protocol) && host === 'www.douyin.com') {
-          id = path.match(/^\/root\/live\/([A-Za-z0-9]{1,32})\/?$/)?.[1] || ''
+          id = path.match(/^\/root\/live\/([A-Za-z0-9_][A-Za-z0-9._]{0,31})\/?$/)?.[1] || ''
         }
       } catch { /* Invalid input is reported below. */ }
     }

@@ -34,7 +34,7 @@ export function customRankingBounds(from: string, to: string) {
   return { from_ms: start.getTime(), to_ms: end.getTime() }
 }
 export function rankingQuery(room: string, bounds: { from_ms?: number; to_ms?: number }, offset: number, snapshot?: string, sort = 'value') {
-  if (!/^[A-Za-z0-9]{1,32}$/.test(room)) throw new Error('请选择一个直播间查看排行榜')
+  if (!/^[A-Za-z0-9_][A-Za-z0-9._]{0,31}$/.test(room)) throw new Error('请选择一个直播间查看排行榜')
   const params = new URLSearchParams({ room, limit: '20', offset: String(offset), sort })
   if (bounds.from_ms !== undefined) params.set('from_ms', String(bounds.from_ms))
   if (bounds.to_ms !== undefined) params.set('to_ms', String(bounds.to_ms))

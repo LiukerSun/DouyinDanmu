@@ -14,7 +14,7 @@ async function fixture(t) {
   const storeOptions = { directory: path.join(directory, 'config') };
   const roomCookies = createRoomCookieStore(storeOptions), source = roomCookies.forRoom('111'), changes = [];
   source.write('ttwid=initial-fixture; sessionid=initial-fixture');
-  const server = createSettingsServer({ roomCookies, isKnownRoom: async id => ['111', '222'].includes(id),
+  const server = createSettingsServer({ roomCookies, isKnownRoom: async id => ['111', '222', 'tcgx9599'].includes(id),
     onChange: id => { changes.push({ id, cookie: roomCookies.forRoom(id).read() }); return 1; } });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(async () => {
@@ -141,6 +141,7 @@ test('global, unknown, malformed and traversal room paths cannot read or write c
     '/api/settings/rooms/' + '1'.repeat(31) + '/douyin-cookie']) {
     for (const method of ['GET', 'PUT', 'DELETE']) assert.equal((await request(method, { cookie: 'sessionid=rejected' }, {}, endpoint)).status, 404);
   }
-  for (const id of ['../111', '111/222', '', 111]) assert.throws(() => roomCookies.forRoom(id), /数字字符串/);
+  for (const id of ['../111', '111/222', '', 111]) assert.throws(() => roomCookies.forRoom(id), /直播间 ID/);
+  assert.equal((await request('GET', undefined, {}, '/api/settings/rooms/tcgx9599/douyin-cookie')).status, 200);
   assert.equal(changes.length, 0);
 });

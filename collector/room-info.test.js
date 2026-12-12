@@ -246,10 +246,25 @@ test('bootstrap failure retries on the next call and invalid IDs never make requ
     if (url === 'https://live.douyin.com/') return response('<html>Home</html>', 200, true);
     return response(api({ id_str: ROOM_ID, status: 2 }));
   } });
-  await assert.rejects(fetchRoomInfo('https://example.com'), /数字字符串/);
+  await assert.rejects(fetchRoomInfo('https://example.com'), /直播间 ID/);
   assert.equal(calls, 0);
   await assert.rejects(fetchRoomInfo(LIVE_ID), /响应为空/);
   assert.equal((await fetchRoomInfo(LIVE_ID)).metadata.live_status, 'live');
+});
+
+test('alphanumeric web_rid is a valid room address and skips anchor fallback', async () => {
+  const urls = [];
+  const fetchRoomInfo = createRoomInfoClient({ fetchImpl: async url => {
+    urls.push(url);
+    if (url === 'https://live.douyin.com/') return response('<html>Home</html>', 200, true);
+    if (url.includes('/profile/')) throw new Error('anchor fallback must not run for a web_rid');
+    const id = new URL(url).searchParams.get('web_rid');
+    return response(api({ id_str: ROOM_ID, web_rid: id, status: 2 }));
+  } });
+  const result = await fetchRoomInfo('tcgx9599');
+  assert.equal(result.metadata.live_status, 'live');
+  assert.equal(result.metadata.room_id, ROOM_ID);
+  assert.ok(urls.some(url => new URL(url).searchParams.get('web_rid') === 'tcgx9599'));
 });
 
 test('configured complete Cookie reaches HTTP and the returned WS credential, never metadata', async () => {

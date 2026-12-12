@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const WebSocket = require('ws');
 const API = process.env.BACKEND_URL || 'http://backend:8080';
 const liveId = process.argv[2];
-assert.match(liveId || '', /^\d+$/);
+assert.match(liveId || '', /^[A-Za-z0-9]{1,32}$/);
 (async () => {
   const rooms = await (await fetch(API + '/api/rooms')).json();
   const room = rooms.find(r => r.live_id === liveId);

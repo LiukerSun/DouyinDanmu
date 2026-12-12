@@ -1,7 +1,8 @@
 const { roomCookies: defaultRoomCookies, mergeCookieHeaders, hasTtwid } = require('./auth-cookie');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const ORIGIN = 'https://live.douyin.com';
-const roomAddressId = /^\d{1,32}$/;
+const roomAddressId = /^[A-Za-z0-9]{1,32}$/;
+const anchorAddressId = /^\d{1,32}$/;
 
 // Protect integer tokens before JSON.parse: both room and user IDs exceed 2^53.
 function parseLosslessJson(text) {
@@ -27,6 +28,7 @@ function parseLosslessJson(text) {
 
 const textValue = value => typeof value === 'string' && !value.startsWith('$') ? value : '';
 const idValue = value => typeof value === 'string' && /^\d+$/.test(value) ? value : Number.isSafeInteger(value) && value >= 0 ? String(value) : '';
+const webRidValue = value => typeof value === 'string' && roomAddressId.test(value) ? value : Number.isSafeInteger(value) && value >= 0 ? String(value) : '';
 function nonnegativeNumber(value) {
   if (value === undefined || value === null || value === '') return null;
   const parsed = Number(value);
@@ -88,7 +90,7 @@ function parseAnchorProfile(body, anchorId, checkedAt, step = {}) {
   if (typeof user.room_data === 'string' && user.room_data) {
     try { room = parseLosslessJson(user.room_data) || {}; } catch {}
   }
-  const webRid = idValue(room.owner?.web_rid);
+  const webRid = webRidValue(room.owner?.web_rid);
   const metadata = normalize({ room: { ...room, id_str: roomId, status: 2 }, anchor: user }, checkedAt);
   return { metadata, webRid: roomAddressId.test(webRid) && webRid !== anchorId ? webRid : '' };
 }
@@ -297,6 +299,8 @@ function createRoomInfoClient({
       metadata = await fetchByWebRid(liveId, cookie, steps);
     } catch (roomError) {
       // An anchor_id link can also be stored as a numeric monitoring ID.
+      // Alphanumeric web_rid values cannot be anchor IDs.
+      if (!anchorAddressId.test(liveId)) throw roomError;
       const params = new URLSearchParams({ aid: '6383', user_id: liveId });
       const step = { stage: 'anchor_profile' };
       steps.push(step);
@@ -322,7 +326,7 @@ function createRoomInfoClient({
     return { roomId: metadata.room_id, cookie, metadata };
   }
   async function fetchRoomInfo(liveId) {
-    if (typeof liveId !== 'string' || !roomAddressId.test(liveId)) throw new Error('直播间 ID 必须为数字字符串');
+    if (typeof liveId !== 'string' || !roomAddressId.test(liveId)) throw new Error('直播间 ID 格式不正确');
     const steps = [];
     try {
       const room = await lookup(liveId, steps);

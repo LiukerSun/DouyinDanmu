@@ -47,13 +47,16 @@ export function parseRoomInput(input: string) {
     let id = /^\d{1,32}$/.test(token) ? token : ''
     if (!id) {
       try {
-        const url = new URL(/^live\.douyin\.com[/?]/.test(token) ? 'https://' + token : token)
-        if (['http:', 'https:'].includes(url.protocol) && url.hostname === 'live.douyin.com') {
-          id = url.pathname.match(/^\/(\d{1,32})\/?$/)?.[1] || ''
-          if (url.pathname === '/') {
+        const url = new URL(/^(?:live|www)\.douyin\.com[/?]/.test(token) ? 'https://' + token : token)
+        const host = url.hostname, path = url.pathname
+        if (['http:', 'https:'].includes(url.protocol) && host === 'live.douyin.com') {
+          id = path.match(/^\/([A-Za-z0-9]{1,32})\/?$/)?.[1] || ''
+          if (path === '/') {
             const anchors = url.searchParams.getAll('anchor_id')
             if (anchors.length === 1 && /^\d{1,32}$/.test(anchors[0])) id = anchors[0]
           }
+        } else if (['http:', 'https:'].includes(url.protocol) && host === 'www.douyin.com') {
+          id = path.match(/^\/root\/live\/([A-Za-z0-9]{1,32})\/?$/)?.[1] || ''
         }
       } catch { /* Invalid input is reported below. */ }
     }

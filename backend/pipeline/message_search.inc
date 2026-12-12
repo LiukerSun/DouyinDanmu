@@ -6,7 +6,8 @@ struct MessageSearch {
     int limit=50;
     void validate() const {
         auto digits=[](const std::string& s){return s.empty() || s.find_first_not_of("0123456789")==std::string::npos;};
-        if(!digits(room) || room.size()>32 || !digits(user) || user.size()>32 || keyword.size()>512 || before<0 || limit<1 || limit>100)
+        auto roomId=[](const std::string& s){return s.empty() || (s.size()<=32 && s.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")==std::string::npos);};
+        if(!roomId(room) || !digits(user) || user.size()>32 || keyword.size()>512 || before<0 || limit<1 || limit>100)
             throw std::invalid_argument("无效的查询条件");
         if(type.size()>64 || type.find_first_not_of("abcdefghijklmnopqrstuvwxyz_")!=std::string::npos || method.size()>256 || parse_status.size()>32)
             throw std::invalid_argument("无效的消息类型");

@@ -81,7 +81,7 @@ function createCookieSource({ filePath = process.env.DOUYIN_COOKIE_FILE || '/run
 
 function createRoomCookieStore({ directory = process.env.DOUYIN_ROOM_COOKIE_DIR || '/data/config/rooms' } = {}) {
   function forRoom(liveId) {
-    if (typeof liveId !== 'string' || !/^\d{1,30}$/.test(liveId)) throw new Error('直播间 ID 必须为数字字符串');
+    if (typeof liveId !== 'string' || !/^[A-Za-z0-9]{1,32}$/.test(liveId)) throw new Error('直播间 ID 格式不正确');
     const filename = path.join(directory, liveId + '.cookie');
     // Both paths refer to this room only. Never fall back to a global account.
     return createCookieSource({ filePath: filename, storePath: filename });

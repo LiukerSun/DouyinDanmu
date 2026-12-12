@@ -40,6 +40,11 @@ async function main() {
   assert.deepEqual(parseRoomInput(`https://live.douyin.com/123?anchor_id=${anchorId}`), { ids: ['123'], invalid: [] });
   assert.equal(parseRoomInput(anchorUrl + '&anchor_id=456').invalid.length, 1);
   assert.equal(parseRoomInput('https://live.douyin.com/?anchor_id=not-a-number').invalid.length, 1);
+  assert.deepEqual(parseRoomInput('https://live.douyin.com/tcgx9599'), { ids: ['tcgx9599'], invalid: [] });
+  assert.deepEqual(parseRoomInput('https://www.douyin.com/root/live/148116209031?from=share'), { ids: ['148116209031'], invalid: [] });
+  assert.deepEqual(parseRoomInput('www.douyin.com/root/live/148116209031'), { ids: ['148116209031'], invalid: [] });
+  assert.equal(parseRoomInput('https://www.douyin.com/live/123').invalid.length, 1);
+  assert.equal(parseRoomInput('https://www.douyin.com/root/live/tcgx-9599').invalid.length, 1);
   const longRoomId = '1'.repeat(32);
   assert.deepEqual(parseRoomInput(longRoomId), { ids: [longRoomId], invalid: [] });
   assert.equal(douyinRoomUrl({ live_id: anchorId, metadata: { anchor: { id: anchorId } } }), anchorUrl);

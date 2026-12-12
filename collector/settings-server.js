@@ -1,6 +1,6 @@
 const http = require('node:http');
 
-const ENDPOINT = /^\/api\/settings\/rooms\/(\d{1,30})\/douyin-cookie$/;
+const ENDPOINT = /^\/api\/settings\/rooms\/([A-Za-z0-9]{1,32})\/douyin-cookie$/;
 const MAX_BODY_BYTES = 48 * 1024;
 
 function createSettingsServer({ roomCookies, isKnownRoom, onChange, allowedOrigins = ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://[::1]:3000'] }) {

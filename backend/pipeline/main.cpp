@@ -737,6 +737,14 @@ int main(int argc, char** argv) {
             if(req.body.size()>9*1024*1024){res.status=413;return;}
             ingest_body(store,req.body);send(res,{{"committed",true}});
         });
+        http.Post("/internal/ingest/batch",[&](const httplib::Request& req,httplib::Response& res){
+            if(!internal(req,res))return;
+            if(req.body.size()>32*1024*1024){res.status=413;return;}
+            pipeline::RawFrameBatch batch;
+            if(!batch.ParseFromString(req.body) || batch.envelopes_size()>256){res.status=400;send(res,{{"error","invalid batch"}});return;}
+            for(const auto& envelope:batch.envelopes()) ingest_body(store,envelope);
+            send(res,{{"committed",true},{"count",batch.envelopes_size()}});
+        });
 #endif
         net::io_context io; WsListener listener(io,store); net::signal_set signals(io,SIGINT,SIGTERM);
         signals.async_wait([&](beast::error_code,int){running=false;http.stop();io.stop();});

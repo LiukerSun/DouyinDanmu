@@ -188,6 +188,25 @@ socket.addEventListener('message', ({ data }) => {
 
 服务端通过 `subscribed` 确认订阅，通过 `event_batch` 返回增量。`events` 用于行为展示，`state_events` 用于更新房间指标。每次处理完批次后都应保存 `through_seq`，即使该批没有展示消息；重连后用保存的游标再次订阅。UID 和游标使用字符串，避免 64 位整数精度丢失。
 
+## 多房间采集
+
+采集器为每个直播间维持独立 WebSocket，采集帧先异步写入本地 spool，再按房间保序、跨房间并发投递。便携版把同一批帧合并发往后端；Docker 版继续走 RabbitMQ。程序没有房间数量硬上限，默认参数面向单机数十路房间：
+
+| 环境变量 | 默认值 | 作用 |
+| --- | --- | --- |
+| `MAX_SPOOL_BYTES` | `536870912` | 全部房间共享的待投递缓冲上限，默认 512 MiB |
+| `MAX_ROOM_SPOOL_BYTES` | `33554432` | 单个房间的缓冲上限，默认 32 MiB；超限只让该房间等待投递 |
+| `MAX_PENDING_BYTES` | `8388608` | 单房间尚未落盘的内存队列上限；达到后暂停该房间的上游读取 |
+| `SPOOL_COMMIT_MS` | `50` | 一个采集段最长等待时间；多个房间的帧合并为一段落盘并只做一次 `fsync` |
+| `SPOOL_SEGMENT_BYTES` | `8388608` | 单个采集段的最大负载字节数，默认 8 MiB |
+| `DELIVERY_CONCURRENCY` | `8` | 跨房间并发投递数 |
+| `LOCAL_BATCH_FRAMES` | `64` | 便携版单次 HTTP 提交的最大帧数 |
+| `UPSTREAM_IDLE_MS` | `600000` | 连接可用但长时间无业务消息时重连，默认 10 分钟；`0` 关闭 |
+| `ROOM_START_CONCURRENCY` | `4` | 新增房间时的并发启动数 |
+| `ROOM_START_STAGGER_MS` | `250` | 每批房间启动的错峰间隔 |
+
+同一出口 IP 和同一抖音账号同时监听大量房间仍会触发平台风控。风控可能让连接只剩心跳，采集器会在 `UPSTREAM_IDLE_MS` 后主动重连；要减少触发概率，应为每个房间配置独立 Cookie，并把房间分散到不同网络出口。
+
 ## 从源码构建
 
 Docker 方式使用前述 `docker compose up -d --build`，构建入口位于 [`docker/`](docker)。

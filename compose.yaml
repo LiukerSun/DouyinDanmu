@@ -60,6 +60,9 @@ services:
       SPOOL_DIR: /data/spool
       RAW_CAPTURE_DIR: /data/raw-capture
       DOUYIN_ROOM_COOKIE_DIR: /data/config/rooms
+      MAX_SPOOL_BYTES: "536870912"
+      MAX_ROOM_SPOOL_BYTES: "33554432"
+      UV_THREADPOOL_SIZE: "16"
     volumes:
       - collector-data:/data
     depends_on:

@@ -42,6 +42,7 @@ async function fixture(t) {
   }
   const root = await protobuf.load(['douyin.proto', 'ingest.proto'].map(name => path.join(runtime, 'proto', name)));
   const Envelope = root.lookupType('pipeline.RawFrameEnvelope');
+  const Batch = root.lookupType('pipeline.RawFrameBatch');
   const encode = (type, value) => { const message = root.lookupType(type); return Buffer.from(message.encode(message.fromObject(value)).finish()); };
   const envelope = (payload = encode('PushFrame', { payloadType: 'hb' })) => {
     const id = crypto.randomUUID();
@@ -61,13 +62,18 @@ async function fixture(t) {
     const chunks = []; for await (const chunk of req) chunks.push(chunk);
     const body = Buffer.concat(chunks);
     res.setHeader('Content-Type', 'application/json');
-    if (blocked && ['/internal/receipts', '/internal/ingest'].includes(req.url)) {
+    if (blocked && ['/internal/receipts', '/internal/ingest', '/internal/ingest/batch'].includes(req.url)) {
       res.writeHead(503); res.end('{}'); return;
     }
     if (req.url === '/internal/targets') res.end(JSON.stringify([{ live_id: 'demo', source: 'demo', version: 7, enabled: true }]));
     else if (req.url === '/internal/heartbeat') { heartbeats.push(JSON.parse(body)); res.end('{"ok":true}'); }
     else if (req.url === '/internal/receipts') res.end(JSON.stringify(JSON.parse(body).filter(id => committed.has(id))));
     else if (req.url === '/internal/ingest') { const frame = Envelope.decode(body); committed.set(frame.frameId, frame); res.end('{"committed":true}'); }
+    else if (req.url === '/internal/ingest/batch') {
+      const batch = Batch.decode(body);
+      for (const envelope of batch.envelopes) { const frame = Envelope.decode(envelope); committed.set(frame.frameId, frame); }
+      res.end('{"committed":true}');
+    }
     else { res.writeHead(404); res.end('{}'); }
   });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
@@ -87,6 +93,7 @@ async function fixture(t) {
         env: { ...process.env, NODE_PATH: path.join(__dirname, 'node_modules'), INGEST_TRANSPORT: 'local',
           BACKEND_URL: `http://127.0.0.1:${server.address().port}`, INTERNAL_TOKEN: 'isolated-test-token',
           SPOOL_DIR: spool, SETTINGS_PORT: '0', BIND_HOST: '127.0.0.1', DEMO_INTERVAL_MS: '25', RAW_CAPTURE_DIR: '',
+          MAX_SPOOL_BYTES: String(CAPACITY), MAX_ROOM_SPOOL_BYTES: String(CAPACITY), SPOOL_COMMIT_MS: '1', UV_THREADPOOL_SIZE: '8',
           DOUYIN_ROOM_COOKIE_DIR: path.join(directory, 'unused-cookies'), AUTH_ORIGINS: 'http://127.0.0.1:3000',
         },
       });
@@ -127,6 +134,7 @@ test('main reports full-spool backpressure over heartbeat and clears it after ac
   }
   f.blockDelivery(true);
   await f.start();
+  await until(() => f.heartbeats.at(-1)?.room_states?.[0]?.status === 'backpressured', 'room state did not report full-spool backpressure');
   const full = f.heartbeats.at(-1);
   assert.equal(full.spool_bytes, CAPACITY);
   assert.equal(full.room_states?.length, 1, 'room state must be reported even when its spool write fails');

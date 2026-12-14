@@ -67,7 +67,7 @@ export default function MessageArchive({ rooms, user, onUserChange, onRoom }: { 
         <StudioSelect label="汇总消息类型" visibleLabel="消息类型" value={filters.type} onChange={v => change('type', v)} options={[{ id: '', label: '全部类型' }, ...feedMessageTypes.map(t => ({ id: t.type, label: t.label }))]} />
         <StudioSelect label="汇总财富等级" visibleLabel="财富等级" value={filters.wealth} onChange={v => change('wealth', v)} options={levelOptions(wealthBands)} />
         <StudioSelect label="汇总粉丝等级" visibleLabel="粉丝等级" value={filters.fans} onChange={v => change('fans', v)} options={levelOptions(fansBands)} />
-        <StudioSelect label="记录口径" visibleLabel="记录口径" value={filters.view} onChange={v => change('view', v)} options={[{ id: 'events', label: '全部事件（含连送过程）' }, { id: 'merged', label: '合并礼物连送' }]} />
+        <StudioSelect className="archive-view-select" label="记录口径" visibleLabel="记录口径" value={filters.view} onChange={v => change('view', v)} options={[{ id: 'events', label: '全部事件（含连送过程）' }, { id: 'merged', label: '合并礼物连送' }]} />
         <Button size="sm" variant="ghost" isDisabled={!hasFilters} onPress={clear}>重置筛选</Button>
       </div>
       {user && <div className="archive-user-scope"><UserOutlined /><span>正在查看 <strong>{user.name || '该用户'}</strong> 的互动记录</span><Chip size="sm">UID {user.id}</Chip><Button size="sm" variant="ghost" onPress={() => { onUserChange(null); setCursors(['']) }}>取消用户筛选</Button></div>}

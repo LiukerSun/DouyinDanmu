@@ -14,3 +14,7 @@ message RawFrameEnvelope {
   string kind = 11;
   uint64 desired_version = 12;
 }
+
+message RawFrameBatch {
+  repeated bytes envelopes = 1;
+}

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Avatar as HeroAvatar, Button, Card, Checkbox, Chip, EmptyState, Label, Link, Modal, TextArea, Toast, Tooltip, Spinner } from '@heroui/react'
-import { AppstoreOutlined, ArrowLeftOutlined, CheckCircleOutlined, CloseOutlined, DeleteOutlined, MenuFoldOutlined, DatabaseOutlined, MessageOutlined, PauseOutlined, PlayCircleOutlined, PlusOutlined, PushpinFilled, PushpinOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ThunderboltFilled, UserOutlined, WarningOutlined, WifiOutlined } from '@ant-design/icons'
+import Dialog from '../components/StudioDialog'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Avatar as HeroAvatar, Button, Card, Checkbox, Chip, EmptyState, Label, Link, TextArea, Toast, Tooltip, Spinner } from '@heroui/react'
+import { UnorderedListOutlined, KeyOutlined, AppstoreOutlined, ArrowLeftOutlined, CheckCircleOutlined, CloseOutlined, DeleteOutlined, MenuFoldOutlined, DatabaseOutlined, MessageOutlined, PauseOutlined, PlayCircleOutlined, PlusOutlined, PushpinFilled, PushpinOutlined, ReloadOutlined, SearchOutlined, SettingOutlined, ThunderboltFilled, UserOutlined, WarningOutlined, WifiOutlined } from '@ant-design/icons'
 import StudioSelect from '../components/StudioSelect'
 import StudioSearch from '../components/StudioSearch'
 import StudioFilters from '../components/StudioFilters'
@@ -9,6 +10,7 @@ import PipelineMessage from '../components/PipelineMessage'
 import MessageDetails from '../components/MessageDetails'
 import MessageArchive, { type ArchiveUser } from './MessageArchive'
 import CollectorIdentity from '../components/CollectorIdentity'
+import CookieLibrary, { bindCookie, CookiePicker } from '../components/CookieLibrary'
 import CookieSettings from '../components/CookieSettings'
 import RoomRankings from '../components/RoomRankings'
 import RoomSessions from '../components/RoomSessions'
@@ -37,14 +39,11 @@ function RoomDragHandle({ name, handlers }: { name: string; handlers: ReturnType
   return <span className="room-drag-surface" onPointerDownCapture={onPointerDown} {...pointerHandlers}><Button type="button" variant="ghost" isIconOnly className="room-drag-handle" aria-label={'拖动排序 ' + name} aria-describedby="room-reorder-help" onKeyDown={onKeyDown}><svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.3" /><circle cx="9" cy="3" r="1.3" /><circle cx="3" cy="8" r="1.3" /><circle cx="9" cy="8" r="1.3" /><circle cx="3" cy="13" r="1.3" /><circle cx="9" cy="13" r="1.3" /></svg></Button></span>
 }
 
-type View = 'overview' | 'attention' | 'archive' | 'room'
+type View = 'cookies' | 'overview' | 'attention' | 'archive' | 'room'
 
 const time = (n: number) => new Date(n).toLocaleTimeString('zh-CN', { hour12: false })
 function Check({ selected, onChange, label, mixed = false }: { selected: boolean; onChange: (v: boolean) => void; label: string; mixed?: boolean }) {
   return <Checkbox isSelected={selected} isIndeterminate={mixed} onChange={onChange}><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><Label className="sr-only">{label}</Label></Checkbox.Content></Checkbox>
-}
-function Dialog({ open, onChange, title, children, footer }: { open: boolean; onChange: (v: boolean) => void; title: string; children: ReactNode; footer?: ReactNode }) {
-  return <Modal.Backdrop isOpen={open} onOpenChange={onChange}><Modal.Container size="lg"><Modal.Dialog className="console-dialog"><Modal.CloseTrigger aria-label="关闭弹窗" /><Modal.Header><Modal.Heading>{title}</Modal.Heading></Modal.Header><Modal.Body>{children}</Modal.Body>{footer && <Modal.Footer>{footer}</Modal.Footer>}</Modal.Dialog></Modal.Container></Modal.Backdrop>
 }
 function Avatar({ room }: { room: Room }) {
   return <HeroAvatar className="room-avatar"><HeroAvatar.Image src={room.metadata?.anchor.avatar_url || undefined} alt="" referrerPolicy="no-referrer" /><HeroAvatar.Fallback>{Array.from(roomName(room))[0]}</HeroAvatar.Fallback></HeroAvatar>
@@ -60,14 +59,14 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
   const [view, setView] = useState<View>(() => {
     try {
       const saved = localStorage.getItem(viewKey)
-      if (saved === 'overview' || saved === 'attention' || saved === 'archive' || saved === 'room') return saved
+      if (saved === 'cookies' || saved === 'overview' || saved === 'attention' || saved === 'archive' || saved === 'room') return saved
     } catch { /* Open the overview when browser storage is unavailable. */ }
     return 'overview'
   })
   useEffect(() => { try { localStorage.setItem(viewKey, view) } catch { /* Keep navigation available without browser storage. */ } }, [viewKey, view])
   const sidebarKey = 'monitor:sidebar-collapsed:' + user.username
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => { try { const saved = localStorage.getItem(sidebarKey); if (saved !== null) return saved === 'true' } catch { /* Use the viewport default when storage is unavailable. */ } return window.matchMedia('(max-width: 760px)').matches })
-  useEffect(() => { try { localStorage.setItem(sidebarKey, String(sidebarCollapsed)) } catch { /* Keep this session's preference. */ } }, [sidebarKey, sidebarCollapsed])
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => { if (window.matchMedia('(max-width: 760px)').matches) return true; try { const saved = localStorage.getItem(sidebarKey); if (saved !== null) return saved === 'true' } catch { /* Use the viewport default when storage is unavailable. */ } return false })
+  useEffect(() => { if (window.matchMedia('(max-width: 760px)').matches) return; try { localStorage.setItem(sidebarKey, String(sidebarCollapsed)) } catch { /* Keep this session's preference. */ } }, [sidebarKey, sidebarCollapsed])
   useEffect(() => () => Toast.toast.clear(), [])
   const closeMobileSidebar = () => { if (window.matchMedia('(max-width: 760px)').matches) setSidebarCollapsed(true) }
   const orderKey = 'monitor:room-order:' + user.username
@@ -80,10 +79,19 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
   const [archiveUser, setArchiveUser] = useState<ArchiveUser | null>(null)
   const [pinned, setPinned] = useState<string[]>(() => { try { const value = JSON.parse(localStorage.getItem('monitor:pinned') || '[]'); return Array.isArray(value) ? value.filter(id => typeof id === 'string') : [] } catch { return [] } })
   const [busy, setBusy] = useState(false)
+  const [compact, setCompact] = useState(() => {
+    try { return localStorage.getItem('monitor:layout') === 'list' } catch { return false }
+  })
+  const changeLayout = (list: boolean) => {
+    setCompact(list)
+    try { localStorage.setItem('monitor:layout', list ? 'list' : 'grid') } catch { /* Keep this layout for this visit. */ }
+  }
+  const [addProfile, setAddProfile] = useState('')
   const [addOpen, setAddOpen] = useState(false), [settingsOpen, setSettingsOpen] = useState(false), [runtimeOpen, setRuntimeOpen] = useState(false)
   const [colorGuideOpen, setColorGuideOpen] = useState(false)
   const [changelogOpen, setChangelogOpen] = useState(false)
   const updates = useUpdates(!!health?.version || changelogOpen)
+  useEffect(() => { if (!addOpen) setAddProfile('') }, [addOpen])
   const [profileOpen, setProfileOpen] = useState(false), [settingsRoomId, setSettingsRoomId] = useState('')
   const [roomInput, setRoomInput] = useState(''), [addError, setAddError] = useState('')
   const [removalTargets, setRemovalTargets] = useState<Room[]>([]), [removalError, setRemovalError] = useState('')
@@ -139,15 +147,15 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
   const orderedIds = useMemo(() => completeRoomOrder(roomOrder, rooms.map(item => item.live_id)), [roomOrder, rooms])
   const manualRank = useMemo(() => new Map(orderedIds.map((id, index) => [id, index])), [orderedIds])
   const filtered = useMemo(() => rooms.filter(item => {
-    if (!item.enabled) return view !== 'attention' && status !== 'live' && `${roomName(item)} ${item.live_id} ${item.metadata?.title || ''}`.toLowerCase().includes(search.trim().toLowerCase())
+    if (!item.enabled) return view !== 'attention' && status !== 'live' && `${roomName(item)} ${item.live_id} ${item.metadata?.title || ''} ${health?.collector.room_auth?.[item.live_id]?.profile_name || ''}`.toLowerCase().includes(search.trim().toLowerCase())
     if (view === 'attention' && !needsAttention(item)) return false
     if (status === 'live' && !isLive(item)) return false
-    return `${roomName(item)} ${item.live_id} ${item.metadata?.title || ''}`.toLowerCase().includes(search.trim().toLowerCase())
+    return `${roomName(item)} ${item.live_id} ${item.metadata?.title || ''} ${health?.collector.room_auth?.[item.live_id]?.profile_name || ''}`.toLowerCase().includes(search.trim().toLowerCase())
   }).sort((a, b) => {
     if (sort === 'manual') return manualRank.get(a.live_id)! - manualRank.get(b.live_id)!
     if (a.enabled !== b.enabled) return a.enabled ? -1 : 1
     return sort === 'online' ? ((isLive(b) && b.enabled ? b.stats.online : 0) - (isLive(a) && a.enabled ? a.stats.online : 0)) : sort === 'chat' ? b.stats.chat - a.stats.chat : Number(pinned.includes(b.live_id)) - Number(pinned.includes(a.live_id)) || Number(needsAttention(b)) - Number(needsAttention(a))
-  }), [rooms, view, pinned, status, search, sort, manualRank])
+  }), [rooms, view, pinned, status, search, sort, manualRank, health])
   const reordering = useRoomReorder(filtered.map(item => item.live_id), (source, target) => {
     if (source === target || !filtered.some(item => item.live_id === source) || !filtered.some(item => item.live_id === target)) return
     setRoomOrder(reorderVisibleRooms(orderedIds, filtered.map(item => item.live_id), source, target)); setSort('manual')
@@ -215,7 +223,17 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
     try {
       for (const id of ids) {
         if (rooms.some(item => item.live_id === id && item.enabled)) continue
-        try { await request('/rooms', { method: 'POST', body: JSON.stringify({ live_id: id }) }) } catch (error) { failures.push(id); errors.push(`${id}：${(error as Error).message}`) }
+        let bound = false
+        try {
+          if (addProfile) {
+            await bindCookie(id, addProfile)
+            bound = true
+          }
+          await request('/rooms', { method: 'POST', body: JSON.stringify({ live_id: id }) })
+        } catch (error) {
+          failures.push(/^\d+$/.test(id) ? id : 'https://live.douyin.com/' + id)
+          errors.push(`${id}：${(error as Error).message}${bound ? '。账号已绑定，可在 Cookie 管理中解除。' : ''}`)
+        }
       }
       await load(); setRoomInput(failures.join('\n'))
       if (failures.length) setAddError(errors.join('；'))
@@ -239,7 +257,7 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
   return <div className={'console-app ' + (sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-expanded')}>
     <Toast.Provider placement="top end" className="studio-toast-region" width={360} aria-label="操作通知">{({ toast }) => <Toast toast={toast} variant={toast.content.variant} placement="top end"><Toast.Indicator variant={toast.content.variant} /><Toast.Content><Toast.Title>{toast.content.title}</Toast.Title>{toast.content.description && <Toast.Description>{toast.content.description}</Toast.Description>}</Toast.Content><Toast.CloseButton aria-label="关闭通知" /></Toast>}</Toast.Provider>
     <header className="global-header">
-      <Link className="global-brand" href="/" aria-label="直播台首页"><svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="10" width="6" height="17" rx="3" fill="currentColor" /><rect x="13" y="4" width="6" height="23" rx="3" fill="currentColor" /><rect x="23" y="8" width="6" height="19" rx="3" fill="currentColor" /></svg><strong>直播台</strong></Link>
+      <Link className="global-brand" href="/" aria-label="直播台首页"><img src="/favicon.svg" alt="" width="32" height="32" /><strong>直播台</strong></Link>
       <nav aria-label="顶部菜单"><Button variant="ghost" className={!runtimeOpen ? 'is-active' : ''} onPress={() => { setRuntimeOpen(false); setView('overview'); setStatus('all'); setSearch('') }}>直播工作台</Button><Button variant="ghost" className={runtimeOpen ? 'is-active' : ''} onPress={() => setRuntimeOpen(true)}>服务管理</Button></nav>
       {(updates.status?.update_available || isInstalling(updates.status)) && <Button variant="ghost" size="sm" className="update-notice" onPress={() => setChangelogOpen(true)}><span className="status-dot" />{isInstalling(updates.status) ? '更新中' : <>新版本<span className="update-notice-version"> v{updates.status?.latest_version}</span></>}</Button>}
       <div className="global-context"><span className={'status-dot ' + (serviceReady ? 'good' : 'warn')} /><span>{serviceReady ? '服务已连接' : '正在检查服务'}</span></div>
@@ -251,6 +269,7 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
         {[
           { key: 'overview', name: '监控台', icon: <AppstoreOutlined /> },
           { key: 'archive', name: '信息汇总', icon: <DatabaseOutlined /> },
+          { key: 'cookies', name: 'Cookie 管理', icon: <KeyOutlined /> },
           { key: 'attention', name: '采集故障', icon: <WarningOutlined /> },
         ].map(item => <Tooltip key={item.key} delay={250}><Button variant="ghost" className={'rail-link ' + (view === item.key || view === 'room' && item.key === 'overview' ? 'is-active' : '')} aria-label={item.name} aria-pressed={view === item.key || view === 'room' && item.key === 'overview'} onPress={() => { setView(item.key as View); if (item.key === 'archive') setArchiveUser(null); setStatus('all'); setSearch(''); closeMobileSidebar() }}>
           {item.icon}<span>{item.name}</span>{item.key === 'attention' && attention.length > 0 && <b className="rail-count">{attention.length}</b>}
@@ -264,32 +283,39 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
     </aside>
 
     <div className="studio-workspace">
-      <header className="studio-header">
-        <div className="page-title"><h1>{viewTitle}</h1><span className="platform-label">抖音</span></div>
+      {view !== 'cookies' && <header className="studio-header">
+        <div className="page-title"><h1 title={viewTitle}>{viewTitle}</h1><span className="platform-label">抖音</span></div>
         <div className="header-actions">
           {view === 'room' && <Button variant="secondary" onPress={() => setView('overview')}><ArrowLeftOutlined />返回监控台</Button>}
           <span className="sync-indicator"><i className={'status-dot ' + (connectedCount === enabled.length && enabled.length ? 'good' : 'warn')} />{connectedCount}/{enabled.length} 间消息已连接</span>
-          {view !== 'archive' && <Button variant="secondary" isIconOnly aria-label="刷新监控数据" onPress={() => void load()}><ReloadOutlined /></Button>}
+          {view !== 'archive' && <Button className="refresh-button" variant="secondary" isIconOnly aria-label="刷新监控数据" onPress={() => void load()}><ReloadOutlined /></Button>}
           <Button className="add-button" onPress={() => { setAddError(''); setAddOpen(true) }}><PlusOutlined />添加直播间</Button>
         </div>
-      </header>
-
+      </header>}
 
       <div className="console-notices">
         {serviceError && <InlineFeedback>{serviceError}</InlineFeedback>}
         {loaded && !serviceError && !serviceReady && <InlineFeedback action={<Button size="sm" variant="ghost" onPress={() => setRuntimeOpen(true)}>检查服务</Button>}>{!health ? '暂时无法获取服务状态，正在重试。' : '采集或存储服务异常，实时数据可能延迟。'}</InlineFeedback>}
       </div>
 
-      {view === 'archive' ? <MessageArchive rooms={rooms} user={archiveUser} onUserChange={setArchiveUser} onRoom={focusRoom} /> : <main className={'console-grid ' + (view === 'room' ? 'room-detail-view' : 'monitor-overview')}>
-        {view !== 'room' && <section className="rooms-panel" aria-label="直播间监控">
-          <div className="panel-heading">
-            <div><h2>直播间 <span className="count-label">{filtered.length}</span></h2><p>{view === 'attention' ? '连接失败、重连中或消息积压' : '管理直播间监控，点击卡片查看数据'}</p></div>
-          </div>
+      {view === 'cookies' ? <CookieLibrary rooms={rooms} /> : view === 'archive' ? <MessageArchive rooms={rooms} user={archiveUser} onUserChange={setArchiveUser} onRoom={focusRoom} /> : <main className={'console-grid ' + (view === 'room' ? 'room-detail-view' : 'monitor-overview')}>
+        {view !== 'room' && <section className={'rooms-panel' + (compact ? ' compact-rooms' : '')} aria-label="直播间监控">
+          {view === 'overview' && <dl className="monitor-summary">
+            <div><dt>全部房间</dt><dd>{rooms.length}</dd></div>
+            <div><dt><i className="status-dot good" />直播中</dt><dd>{rooms.filter(r => r.enabled && isLive(r)).length}</dd></div>
+            <div><dt>等待开播</dt><dd>{rooms.filter(r => r.enabled && r.status === 'waiting_live').length}</dd></div>
+            <div><dt>已暂停</dt><dd>{rooms.length - enabled.length}</dd></div>
+            <div><dt><i className="status-dot warn" />采集故障</dt><dd>{attention.length}</dd></div>
+          </dl>}
           <div className="rooms-tools">
-            <StudioSearch label="搜索直播间" placeholder="搜索主播、房间号" value={search} onChange={setSearch} clearLabel="清空房间搜索" />
+            <StudioSearch label="搜索直播间" placeholder="搜索主播、房间号、采集账号" value={search} onChange={setSearch} clearLabel="清空房间搜索" />
             <div className="room-filter-row">
               <StudioFilters label="房间状态筛选" className="filter-tabs" value={status} onChange={setStatus} options={[{ id: 'all', label: '全部' }, { id: 'live', label: '直播中' }]} />
               <StudioSelect compact label="直播间排序" className="room-sort-select" value={sort} onChange={setSort} options={[{ id: 'default', label: '默认排序' }, { id: 'manual', label: '手动排序' }, { id: 'online', label: '在线优先' }, { id: 'chat', label: '弹幕优先' }]} />
+            </div>
+            <div className="view-switch" role="group" aria-label="房间布局">
+              <Button variant="ghost" isIconOnly aria-label="卡片视图" aria-pressed={!compact} onPress={() => changeLayout(false)}><AppstoreOutlined /></Button>
+              <Button variant="ghost" isIconOnly aria-label="列表视图" aria-pressed={compact} onPress={() => changeLayout(true)}><UnorderedListOutlined /></Button>
             </div>
             <div className={'selection-bar ' + (selected.length ? 'has-selection' : '')}>
               <div><Check label="选择当前筛选的全部直播间" selected={filtered.length > 0 && selectedVisible === filtered.length} mixed={selectedVisible > 0 && selectedVisible < filtered.length} onChange={checked => setSelected(previous => checked ? [...new Set([...previous, ...filtered.map(item => item.live_id)])] : previous.filter(id => !filtered.some(item => item.live_id === id)))} /><span>{selected.length ? '已选 ' + selected.length + ' 间' : '批量选择'}</span></div>
@@ -306,6 +332,7 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
               <Button variant="ghost" className="channel-select-hitarea" aria-label={'查看 ' + roomName(item) + ' 的消息'} onPress={() => focusRoom(item.live_id)}><span className="sr-only">查看 {roomName(item)} 的数据</span></Button>
               <div className="channel-card-top"><Check label={'选择 ' + roomName(item)} selected={selected.includes(item.live_id)} onChange={checked => changeSelection(item.live_id, checked)} /><Status room={item} /><Button isIconOnly size="sm" variant="ghost" className={'pin-button ' + (pinned.includes(item.live_id) ? 'is-pinned' : '')} aria-label={(pinned.includes(item.live_id) ? '取消重点关注 ' : '重点关注 ') + roomName(item)} aria-pressed={pinned.includes(item.live_id)} onPress={() => togglePin(item.live_id)}>{pinned.includes(item.live_id) ? <PushpinFilled /> : <PushpinOutlined />}</Button><RoomDragHandle name={roomName(item)} handlers={reordering.handleProps(item.live_id)} /></div>
               <div className="channel-profile"><Avatar key={item.metadata?.anchor.avatar_url || item.live_id} room={item} /><span><strong>{roomName(item)}</strong><small>{item.live_id}</small></span></div>
+              <div className="channel-account"><KeyOutlined />{health?.collector.room_auth?.[item.live_id]?.profile_name || (health?.collector.room_auth?.[item.live_id]?.auth_status === 'configured' ? '独立配置' : health?.collector.room_auth?.[item.live_id]?.auth_status === 'anonymous' ? '游客' : '身份待确认')}</div>
               <div className="channel-metrics">
                 <div><span>在线</span><strong>{!serviceError && health?.collector.online && item.enabled && item.status === 'collecting' && isLive(item) ? number(item.stats.online) : '—'}</strong></div>
                 <div><span>弹幕</span><strong>{number(item.stats.chat)}</strong></div>
@@ -321,11 +348,11 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
 
         {view === 'room' && <section className={'conversation-panel' + (roomContent === 'rankings' ? ' has-room-rankings' : roomContent === 'sessions' ? ' has-room-sessions' : '')} aria-label="直播间实时互动">
           <div className="panel-heading">
-            <div><h2><span className={'feed-indicator ' + (frozen ? 'is-paused' : '')} />{roomContent === 'messages' ? <>实时行为 <span className="count-label">{messages.length}</span></> : roomContent === 'sessions' ? '直播场次' : '本房间排行榜'}</h2><p>{room ? '正在查看 ' + roomName(room) : '选择直播间查看互动'}</p></div>
+            <div><h2><span className={'feed-indicator ' + (frozen ? 'is-paused' : '')} />{roomContent === 'messages' ? <>实时行为 <span className="count-label">{messages.length}</span></> : roomContent === 'sessions' ? '直播场次' : '本房间排行榜'}</h2><p>{room ? (health?.collector.room_auth?.[room.live_id]?.profile_name || '房间独立配置') : '选择直播间查看互动'}</p></div>
             {roomContent === 'messages' && <div className="feed-heading-actions"><Button size="sm" variant="ghost" className="color-guide-button" onPress={() => setColorGuideOpen(true)}>配色说明</Button><Button size="sm" variant={frozen ? 'secondary' : 'ghost'} className="pause-button" onPress={() => { setFrozen(previous => previous ? null : allMessages); follow.current = true }}>{frozen ? <PlayCircleOutlined /> : <PauseOutlined />}{frozen ? '继续展示' : '暂停展示'}</Button></div>}
           </div>
           {room && <div className="room-observation">
-            <div className="active-room-summary"><Avatar key={room.live_id} room={room} /><div><span>当前选中</span><strong>{roomName(room)}</strong></div><Status room={room} />
+            <div className="active-room-summary"><Avatar key={room.live_id} room={room} /><div><span>房间号</span><strong>{room.live_id}</strong></div><Status room={room} />
               <dl className="room-live-metrics" aria-label="直播间观测数据">
                 <div title={onlineState ? '最近观测 ' + new Date(onlineState.received_at_ms).toLocaleString('zh-CN') : '尚未收到在线人数消息'}><dt>{liveOnline ? '在线人数' : '上次在线'}</dt><dd>{onlineState ? number(onlineState.online_count ?? room.stats.online) : '—'}<small>人</small></dd></div>
                 <div><dt>累计弹幕</dt><dd>{number(room.stats.chat)}</dd></div>
@@ -333,7 +360,8 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
                 <div><dt>累计进场</dt><dd>{number(room.stats.enter)}</dd></div>
                 <div><dt>累计点赞</dt><dd>{number(room.stats.like)}</dd></div>
               </dl>
-              <Button size="sm" variant="secondary" onPress={() => setProfileOpen(true)}><UserOutlined />主播信息</Button>
+              <div className="room-quick-actions"><Button size="sm" variant="ghost" onPress={() => openSettings(room.live_id)}><KeyOutlined />采集账号</Button>
+              <Button size="sm" variant="secondary" onPress={() => setProfileOpen(true)}><UserOutlined />主播信息</Button></div>
             </div>
             <AudienceRanking key={user.username} states={roomStates} username={user.username} connected={!serviceError && !!health?.collector.online && room.enabled && room.status === 'collecting' && isLive(room) && !!activeStream?.connected} />
           </div>}
@@ -373,7 +401,7 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
             <div className="inspector-status"><Status room={room} /><span>{isStale(room) ? '开播状态待确认' : isLive(room) ? '正在直播' : '未开播'}</span></div>
             <div className="inspector-section"><h4>房间数据</h4><dl className="detail-stats"><div><dt>直播间号</dt><dd>{room.live_id}</dd></div><div><dt>累计进场</dt><dd>{number(room.stats.enter)}</dd></div><div><dt>累计点赞</dt><dd>{number(room.stats.like)}</dd></div><div><dt>上次观测在线</dt><dd>{number(room.stats.online)} 人</dd></div>{room.metadata?.anchor.follower_count != null && <div><dt>主播粉丝</dt><dd>{number(room.metadata.anchor.follower_count)}</dd></div>}</dl></div>
             <div className="inspector-section"><h4>采集状态</h4><div className="connection-detail"><span className={'status-dot ' + (activeStream?.connected ? 'good' : 'warn')} /><span>{activeStream?.connected ? '消息连接正常' : '消息连接正在恢复'}</span></div><dl className="detail-stats"><div><dt>最近资料检查</dt><dd>{room.metadata?.checked_at_ms ? time(room.metadata.checked_at_ms) : '等待检查'}</dd></div>{room.metadata?.live_started_at_ms ? <div><dt>最近开播</dt><dd>{new Date(room.metadata.live_started_at_ms).toLocaleString('zh-CN')}</dd></div> : null}</dl>{room.detail && <p className={'detail-note ' + (needsAttention(room) ? 'warning' : '')}>{room.detail}</p>}{activeStream?.error && <p className="detail-note warning" role="alert">{activeStream.error}</p>}</div>
-            <div className="inspector-section"><h4>采集身份</h4><CollectorIdentity status={health?.collector.room_auth?.[active]?.auth_status} /><Button fullWidth variant="secondary" className="identity-config-button" onPress={() => openSettings(room.live_id)}><SettingOutlined />配置此房间 Cookie</Button></div>
+            <div className="inspector-section"><h4>采集身份</h4><CollectorIdentity status={health?.collector.room_auth?.[active]?.auth_status} profile={health?.collector.room_auth?.[active]} /><Button fullWidth variant="secondary" className="identity-config-button" onPress={() => openSettings(room.live_id)}><SettingOutlined />配置此房间 Cookie</Button></div>
             <Button fullWidth className="room-control-button" variant="secondary" isDisabled={busy} onPress={() => void operate([room], !room.enabled)}>{room.enabled ? <PauseOutlined /> : <PlayCircleOutlined />}{room.enabled ? '暂停此房间监控' : '启动此房间监控'}</Button>
             <Button fullWidth className="room-control-button remove-monitor" variant="ghost" aria-label="删除此直播间" isDisabled={busy} onPress={() => confirmRemoval([room])}><DeleteOutlined />删除此直播间</Button>
           </div> : <EmptyState className="empty-state"><UserOutlined /><strong>还未选择直播间</strong><p>添加房间后，可在这里查看主播资料和采集状态。</p></EmptyState>}
@@ -381,7 +409,8 @@ export default function Pipeline({ user, onAccount }: { user: StudioUser; onAcco
     <Dialog open={addOpen} onChange={value => { if (!busy) setAddOpen(value) }} title="添加直播间" footer={<><Button variant="secondary" isDisabled={busy} onPress={() => setAddOpen(false)}>取消</Button><Button isDisabled={busy || !roomInput.trim()} onPress={() => void addRooms()}><PlusOutlined />{busy ? '正在添加…' : '添加并开始监控'}</Button></>}>
       <div className="dialog-intro"><div className="dialog-symbol"><PlusOutlined /></div><p>将需要关注的直播间加入工作台。<br />支持批量添加，每行输入一个房间号或链接。</p></div>
       <Label className="field-label" htmlFor="room-addresses">直播间地址</Label><TextArea id="room-addresses" rows={6} value={roomInput} onChange={event => setRoomInput(event.target.value)} placeholder={'输入房间号或抖音直播间链接\n例如 https://live.douyin.com/tcgx9599\nhttps://www.douyin.com/root/live/123456789'} disabled={busy} />
-      <div className="dialog-hint"><CheckCircleOutlined /><span>每次最多 50 间，已监控房间自动跳过，已暂停或删除的房间重新启动并沿用历史记录和配置。新房间使用独立游客身份，可在配置中添加 Cookie。</span></div>{addError && <InlineFeedback>{addError}</InlineFeedback>}
+      {addOpen && <CookiePicker value={addProfile} onChange={setAddProfile} disabled={busy} />}
+      <div className="dialog-hint"><CheckCircleOutlined /><span>每次最多 50 间，已监控房间自动跳过。所选账号将用于本次新增和恢复的房间。</span></div>{addError && <InlineFeedback>{addError}</InlineFeedback>}
     </Dialog>
     <Dialog open={settingsOpen && !!settingsRoom} onChange={setSettingsOpen} title={settingsRoom ? roomName(settingsRoom) + ' · 采集配置' : '采集配置'}>{settingsRoom && <><CookieSettings liveId={settingsRoom.live_id} roomUrl={douyinRoomUrl(settingsRoom)} onSaved={() => void load()} /><Button fullWidth className="room-control-button" variant="secondary" isDisabled={busy} onPress={() => void operate([settingsRoom], !settingsRoom.enabled)}>{settingsRoom.enabled ? <PauseOutlined /> : <PlayCircleOutlined />}{settingsRoom.enabled ? '暂停此房间监控' : '启动此房间监控'}</Button><Button fullWidth className="room-control-button remove-monitor" variant="ghost" aria-label="删除此直播间" isDisabled={busy} onPress={() => confirmRemoval([settingsRoom])}><DeleteOutlined />删除此直播间</Button></>}</Dialog>
     <Dialog open={removalTargets.length > 0} onChange={open => { if (!open && !busy) setRemovalTargets([]) }} title={removalTargets.length > 1 ? `删除 ${removalTargets.length} 个直播间` : '删除直播间'} footer={<><Button variant="secondary" isDisabled={busy} onPress={() => setRemovalTargets([])}>取消</Button><Button variant="danger" isDisabled={busy} onPress={() => void removeRooms()}>{busy ? '正在删除…' : '确认删除'}</Button></>}>

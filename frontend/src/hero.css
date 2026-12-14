@@ -1,4 +1,22 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
-:root { --accent: #6155d9; --accent-foreground: #fff; --focus: #8176e3; --radius: 0.5rem; }
+:root {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC Variable", "Microsoft YaHei", sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+  --studio-accent: #245ce8;
+  --studio-ink: #14243d;
+  --studio-body: #354964;
+  --studio-muted: #63748c;
+  --studio-line: #e0e7f0;
+  --studio-wash: #f5f8fc;
+  --studio-soft: #eaf1ff;
+  --accent: var(--studio-accent);
+  --accent-foreground: white;
+  --focus: #5081ff;
+  --radius: 0.5rem;
+  color: var(--studio-ink);
+  background: var(--studio-wash);
+}

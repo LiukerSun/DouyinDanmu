@@ -35,7 +35,6 @@
   background: #f8fafc;
   overflow: hidden;
 }
-.cookie-input-row:focus-within { border-color: #a99adb; box-shadow: 0 0 0 3px #f0edfa; }
 .cookie-input-row .input {
   flex: 1;
   min-width: 0;
@@ -114,4 +113,112 @@
   .cookie-settings-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .cookie-settings-actions .button { width: 100%; padding-inline: 9px; height: 40px; }
   .cookie-settings-actions .cookie-clear-button { grid-column: 1 / -1; }
+}
+
+.cookie-library, .cookie-library form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13px;
+  color: #46556c;
+}
+.cookie-library p, .cookie-library small, .cookie-picker small { color: #64748b; font-size: 12px; line-height: 1.7; margin: 0; }
+.cookie-library label, .cookie-settings .cookie-picker, .cookie-picker { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 7px; margin: 10px 0; font-size: 13px; }
+.cookie-library input, .cookie-picker select, .cookie-picker input { width: 100%; min-width: 0; border: 1px solid #dfe5ee; background: #f8fafc; color: #46556c; padding: 10px 12px; border-radius: 8px; }
+.library-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.collector-identity[data-login=expired] > span i { background: #bb4057; }
+.collector-identity[data-login=unknown] > span i, .collector-identity[data-login=unchecked] > span i { background: #a35b10; }
+
+.account-page, .accounts { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.account-page > :is(.studio-feedback,.accounts) { margin-inline: 24px; }
+.accounts { background: white; border: 1px solid var(--studio-line); border-radius: 12px; overflow: hidden; color: var(--studio-body); }
+.account-tabs, .account-tools, .account-pager { display: flex; align-items: center; flex: none; padding-inline: 20px; gap: 12px; }
+.account-tabs { gap: 26px; overflow: auto; border-bottom: 1px solid var(--studio-line); }
+.account-tabs button { padding-inline: 4px; display: flex; align-items: center; gap: 7px; height: 54px; white-space: nowrap; border-bottom: 2px solid transparent; color: var(--studio-muted); font-weight: 500; }
+.account-tabs span { padding: 1px 7px; background: #eff3f8; font-size: 12px; border-radius: 6px; }
+.account-tabs [aria-pressed=true] { border-color: currentColor; color: var(--studio-accent); }
+.account-tabs [aria-pressed=true] span { background: var(--studio-soft); }
+.account-tools { padding-block: 16px; flex-wrap: wrap; }
+.account-tools .studio-search { flex: 1 1 230px; max-width: 360px; }
+.accounts select, .account-pager button { border: 1px solid #d6dfed; border-radius: 7px; background: white; padding: 0 10px; height: 35px; font-size: 13px; }
+.account-tools select { flex: none; min-inline-size: calc(6em + 54px); }
+.accounts select, .cookie-picker select {
+  appearance: none;
+  text-overflow: ellipsis;
+  padding-inline: 12px 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5l4 4 4-4' fill='none' stroke='%2353647c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+.account-scroll { overflow: auto; flex: 1; min-height: 0; scrollbar-width: thin; }
+.accounts table { border-collapse: separate; border-spacing: 0; width: 100%; text-align: left; white-space: nowrap; font-size: 13px; }
+.accounts th, .accounts td { text-align: left; padding: 0 14px; border-bottom: 1px solid #eaf0f6; height: 54px; font-weight: 400; }
+.accounts thead th { color: #53647c; font-weight: 500; height: 43px; position: sticky; z-index: 1; top: 0; background: #f4f7fc; }
+.accounts thead .anticon { color: #91a0b7; margin-left: 3px; font-size: 11px; }
+.accounts :is(td,th):first-child:not([colspan]) { text-align: center; width: 68px; color: var(--studio-muted); }
+.accounts tbody:hover { background: #f8faff; }
+.accounts tbody th { width: 24%; }
+.account-name { display: flex; align-items: center; gap: 11px; }
+.account-name span { background: #e7efff; color: #2858ba; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-weight: 600; }
+.accounts tbody:nth-of-type(4n+2) .account-name span { background: #e1f5f2; color: #187765; }
+.accounts tbody:nth-of-type(4n+3) .account-name span { background: #fff0df; color: #9c5518; }
+.accounts tbody:nth-of-type(4n) .account-name span { background: #f0eafd; color: #7852aa; }
+.account-name strong { font-weight: 550; color: var(--studio-ink); max-width: clamp(145px,16vw,320px); overflow-wrap: anywhere; white-space: normal; padding-block: 6px; }
+.login-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #576985; background: #f0f3f7; padding: 4px 8px; border-radius: 5px; }
+.login-badge i { background: currentColor; width: 6px; height: 6px; border-radius: 50%; }
+.login-badge[data-login=valid] { color: #08745a; background: #e4f7f0; }
+.login-badge[data-login=expired] { color: #b73548; background: #fff0f1; }
+.login-badge[data-login=unknown] { color: #955305; background: #fff3db; }
+.accounts .bindings .anticon { font-size: 10px; margin-left: 4px; }
+.accounts .account-actions { display: flex; gap: 16px; align-items: center; }
+.accounts .account-actions button, .account-tools button:not(.search-field__clear-button), .binding-list button, .bindings { color: var(--studio-accent); min-height: 32px; }
+.accounts .account-actions button:last-child { color: #c63447; font-size: 15px; }
+.accounts button:not(:disabled):hover { color: #1747bd; text-decoration: underline; text-underline-offset: 4px; }
+.accounts button:disabled { opacity: .38; }
+.accounts td.binding-list { padding: 6px 6%; background: var(--studio-wash); }
+.binding-list div { display: flex; gap: 20px; align-items: center; }
+.binding-list strong { font-weight: 500; }
+.account-pager { border-top: 1px solid var(--studio-line); padding-block: 12px; font-size: 12px; }
+.account-pager > span:first-child { margin-right: auto; }
+.account-pager button, .account-pager select { height: 30px; font-size: 12px; }
+.account-pager select { padding-inline: 8px 26px; background-position: right 7px center; }
+.account-empty { display: grid; justify-items: center; gap: 10px; padding: 12vh 18px; color: var(--studio-muted); }
+.account-empty .anticon { font-size: 30px; color: var(--studio-accent); }
+.account-empty strong { font-size: 16px; color: var(--studio-ink); }
+.library-actions { justify-content: flex-end; }
+@media(max-width:1020px) {
+  .studio-workspace:has(.account-page) { min-height: 0; height: calc(100dvh - 62px); }
+  .account-page > :is(.studio-feedback,.accounts) { margin-inline: 12px; }
+  .account-tools, .account-pager, .account-tabs { padding-inline: 12px; }
+  .account-tabs { gap: 15px; }
+  .account-pager { gap: 6px; flex-wrap: wrap; }
+  .account-pager button { padding-inline: 5px; }
+  .accounts th, .accounts td { padding-inline: 10px; }
+}
+@media(max-width:680px) {
+  .account-page .studio-header { gap: 4px; min-height: 62px; padding-block: 10px; }
+  .account-page .header-actions { gap: 4px; }
+  .account-page .header-actions .button { font-size: 12px; padding-inline: 8px; }
+  .account-page .account-tools { gap: 8px; padding-block: 10px; }
+  .account-tabs button { height: 45px; }
+  .account-page .account-tools .studio-search { max-width: none; }
+  .account-pager > span:first-child { flex-basis: 100%; }
+  .account-pager select { margin-right: auto; }
+  .accounts :is(td,th):first-child:not([colspan]) { display: none; }
+  .accounts table, .accounts tbody { display: block; }
+  .accounts thead { display: block; position: sticky; top: 0; background: var(--studio-wash); z-index: 1; }
+  .accounts thead tr { display: flex; justify-content: space-between; }
+  .accounts thead th { display: flex; align-items: center; font-size: 11px; padding: 0 6px; height: 35px; }
+  .accounts thead th:nth-child(3), .accounts thead th:last-child { display: none; }
+  .accounts tbody tr { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; padding: 10px; row-gap: 4px; border-bottom: 1px solid var(--studio-line); }
+  .accounts tbody th, .accounts tbody td { height: auto; border: none; padding: 0; width: auto; font-size: 12px; }
+  .accounts tbody td:nth-child(3), .accounts tbody td:nth-child(4) { text-align: right; }
+  .accounts tbody td:nth-child(4) { grid-area: 2 / 2; }
+  .accounts tbody td:nth-child(5) { grid-area: 2 / 1; color: var(--studio-muted); }
+  .accounts tbody td:last-child { grid-column: 1/-1; }
+  .accounts .account-actions button:last-child { margin-left: auto; padding: 0 6px; }
+  .accounts td.binding-list { padding-inline: 6px; }
+  .binding-list div { flex-wrap: wrap; gap: 4px 10px; white-space: normal; overflow-wrap: anywhere; }
+  .account-name span { display: none; }
+  .account-name strong { width: 100%; font-size: 13px; }
 }

@@ -265,6 +265,12 @@ test('alphanumeric web_rid is a valid room address and skips anchor fallback', a
   assert.equal(result.metadata.live_status, 'live');
   assert.equal(result.metadata.room_id, ROOM_ID);
   assert.ok(urls.some(url => new URL(url).searchParams.get('web_rid') === 'tcgx9599'));
+  const dotted = await fetchRoomInfo('Stella1.0');
+  assert.equal(dotted.metadata.live_status, 'live');
+  assert.ok(urls.some(url => new URL(url).searchParams.get('web_rid') === 'Stella1.0'));
+  const trailing = await fetchRoomInfo('DLclub666.');
+  assert.equal(trailing.metadata.live_status, 'live');
+  assert.ok(urls.some(url => new URL(url).searchParams.get('web_rid') === 'DLclub666.'));
 });
 
 test('configured complete Cookie reaches HTTP and the returned WS credential, never metadata', async () => {

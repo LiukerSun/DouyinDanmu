@@ -10,7 +10,7 @@ export type LiveSession = {
 export type SessionMeta = { as_of_seq: string; value_unit: string; session_basis: string }
 export type SessionListResult = { items: LiveSession[]; total: string; next_offset: number | null; meta: SessionMeta }
 export function sessionsQuery(room: string, offset: number, limit = 20) {
-  if (!/^[A-Za-z0-9]{1,32}$/.test(room)) throw new Error('请选择一个直播间查看直播场次')
+  if (!/^[A-Za-z0-9_][A-Za-z0-9._]{0,31}$/.test(room)) throw new Error('请选择一个直播间查看直播场次')
   return new URLSearchParams({ limit: String(limit), offset: String(offset) }).toString()
 }
 export function sessionEventsQuery(room: string, session: LiveSession, type: 'chat' | 'gift', before: string, limit = 50) {

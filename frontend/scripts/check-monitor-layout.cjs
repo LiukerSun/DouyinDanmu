@@ -34,6 +34,7 @@ const events = Array.from({ length: 30 }, (_, i) => ({ live_id: '123', event_id:
       else if (url.pathname === '/api/rooms') { roomReads++; data = rooms; }
       else if (url.pathname === '/api/health') data = { frames: 30, events: 30, quarantine: 0, rabbitmq: true, redis: true, database: true, collector: { online: true, spool_bytes: 0 } };
       else if (url.pathname.endsWith('/snapshot')) data = { events: url.pathname.includes('/123/') ? events : [], state_events: [], through_seq: '30' };
+      else if (url.pathname === '/api/settings/cookies') data = { profiles: [] };
       else if (url.pathname.endsWith('/douyin-cookie')) data = { live_id: url.pathname.split('/').at(-2), auth_status: 'anonymous' };
       else throw new Error('Unexpected API: ' + url.pathname);
       return route.fulfill({ json: data });

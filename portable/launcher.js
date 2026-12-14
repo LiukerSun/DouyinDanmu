@@ -118,7 +118,8 @@ async function start() {
     const env = { ...process.env, BIND_HOST: '127.0.0.1', HTTP_PORT: String(backendPort), WS_PORT: String(wsPort), SETTINGS_PORT: String(settingsPort),
       DATABASE_PATH: path.join(data, 'pipeline.db'), INTERNAL_TOKEN: crypto.randomBytes(32).toString('hex'),
       BACKEND_URL: `http://127.0.0.1:${backendPort}`, INGEST_TRANSPORT: 'local', AUTH_ORIGINS: origins.join(','),
-      SPOOL_DIR: path.join(data, 'spool'), DOUYIN_ROOM_COOKIE_DIR: path.join(data, 'config', 'rooms') };
+      SPOOL_DIR: path.join(data, 'spool'), DOUYIN_ROOM_COOKIE_DIR: path.join(data, 'config', 'rooms'),
+      MAX_SPOOL_BYTES: '536870912', MAX_ROOM_SPOOL_BYTES: '33554432', UV_THREADPOOL_SIZE: '16' };
     delete env.RAW_CAPTURE_DIR; delete env.AMQP_URL;
     const launch = (name, file, params) => {
       const log = fs.openSync(path.join(root, 'logs', name + '.log'), 'a');

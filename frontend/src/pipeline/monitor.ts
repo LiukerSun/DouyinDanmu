@@ -1,4 +1,5 @@
-import type { CollectorAuthStatus } from '../components/CollectorIdentity'
+export const loginLabels = { unchecked: '未检测', valid: '登录有效', expired: '已失效或未登录', unknown: '无法确认' }
+export type CollectorAuthStatus = 'configured' | 'anonymous' | 'configuration_error'
 
 export type Stats = { chat: number; gift: number; gift_quantity?: number; enter: number; like: number; online: number; total: number }
 export type Room = {
@@ -15,7 +16,7 @@ export type MaintenanceStatus = {
   vacuum_queued: boolean
   vacuum_running: boolean
 }
-export type Health = { frames: number; events: number; quarantine: number; rabbitmq: boolean; redis: boolean; database: boolean; transport?: 'local'; cache_backend?: 'sqlite'; version?: string; database_bytes?: number; wal_bytes?: number; maintenance?: MaintenanceStatus; collector: { online: boolean; spool_bytes?: number; spool_quarantine?: { files: number; bytes: number }; room_auth?: Record<string, { auth_status: CollectorAuthStatus }> } }
+export type Health = { frames: number; events: number; quarantine: number; rabbitmq: boolean; redis: boolean; database: boolean; transport?: 'local'; cache_backend?: 'sqlite'; version?: string; database_bytes?: number; wal_bytes?: number; maintenance?: MaintenanceStatus; collector: { online: boolean; spool_bytes?: number; spool_quarantine?: { files: number; bytes: number }; room_auth?: Record<string, { auth_status: CollectorAuthStatus; profile_name?: string; login_state?: keyof typeof loginLabels }> } }
 export const statusLabels: Record<string, string> = { connecting: '连接中', collecting: '采集中', reconnecting: '重连中', waiting_live: '等待开播', stopped: '已停止', failed: '连接失败', backpressured: '缓冲已满' }
 export const formatNumber = (value: number) => value.toLocaleString('zh-CN')
 export const formatBytes = (value: number) => {
@@ -41,7 +42,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   return data
 }
 export function parseRoomInput(input: string) {
-  const tokens = input.trim().split(/[\s,，;；]+/).filter(Boolean)
+  const tokens = input.trim().split(/[\s,，;；、。]+/).filter(Boolean)
   const ids: string[] = [], invalid: string[] = []
   for (const token of tokens) {
     let id = /^\d{1,32}$/.test(token) ? token : ''
@@ -50,13 +51,13 @@ export function parseRoomInput(input: string) {
         const url = new URL(/^(?:live|www)\.douyin\.com[/?]/.test(token) ? 'https://' + token : token)
         const host = url.hostname, path = url.pathname
         if (['http:', 'https:'].includes(url.protocol) && host === 'live.douyin.com') {
-          id = path.match(/^\/([A-Za-z0-9]{1,32})\/?$/)?.[1] || ''
+          id = path.match(/^\/([A-Za-z0-9_][A-Za-z0-9._]{0,31})\/?$/)?.[1] || ''
           if (path === '/') {
             const anchors = url.searchParams.getAll('anchor_id')
             if (anchors.length === 1 && /^\d{1,32}$/.test(anchors[0])) id = anchors[0]
           }
         } else if (['http:', 'https:'].includes(url.protocol) && host === 'www.douyin.com') {
-          id = path.match(/^\/root\/live\/([A-Za-z0-9]{1,32})\/?$/)?.[1] || ''
+          id = path.match(/^\/root\/live\/([A-Za-z0-9_][A-Za-z0-9._]{0,31})\/?$/)?.[1] || ''
         }
       } catch { /* Invalid input is reported below. */ }
     }

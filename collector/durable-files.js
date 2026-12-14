@@ -7,4 +7,9 @@ function syncDirectory(directory) {
   const fd = fs.openSync(directory, 'r');
   try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
 }
-module.exports = { syncDirectory };
+async function syncDirectoryAsync(directory) {
+  if (process.platform === 'win32') return;
+  const handle = await fs.promises.open(directory, 'r');
+  try { await handle.sync(); } finally { await handle.close(); }
+}
+module.exports = { syncDirectory, syncDirectoryAsync };

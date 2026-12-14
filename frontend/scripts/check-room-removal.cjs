@@ -74,6 +74,7 @@ const history = { live_id: '123', event_id: 'preserved-history', seq: '1', type:
       }
       else if (url.pathname === '/api/health') data = { database: true, rabbitmq: true, redis: true, collector: { online: true }, frames: 1, events: 1, quarantine: 0 };
       else if (url.pathname.endsWith('/snapshot')) data = { events: [], state_events: [], through_seq: '0' };
+      else if (url.pathname === '/api/settings/cookies') data = { profiles: [] };
       else if (url.pathname.endsWith('/douyin-cookie')) data = { live_id: url.pathname.split('/').at(-2), auth_status: 'anonymous' };
       else if (url.pathname === '/api/messages/search') { searches.push(url.searchParams); data = { events: [history], total: 1, next_before: null }; }
       else throw Error('Unexpected API: ' + url.pathname);

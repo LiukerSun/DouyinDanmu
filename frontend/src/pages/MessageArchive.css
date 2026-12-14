@@ -3,16 +3,16 @@
 .archive-tools { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-bottom: 1px solid var(--studio-line); }
 .archive-filter-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; align-items: end; }
 .archive-filter-grid .studio-select { display: flex; flex-direction: column; align-items: stretch; gap: 7px; width: 100%; min-width: 0; }
-.archive-filter-grid .label { font-size: 12px; color: #76738b; }
-.archive-user-scope { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 8px; background: #f1effd; color: #51479b; }
+.archive-filter-grid .label { font-size: 12px; color: var(--studio-muted); }
+.archive-user-scope { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 8px; background: var(--studio-soft); color: var(--studio-body); }
 .archive-user-scope .button { margin-left: auto; }
-.archive-result-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 18px; font-size: 12px; color: #544b6d; }
-.archive-result-heading > span { color: #8d859b; }
-.archive-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 60px 20px; color: #898096; text-align: center; }
+.archive-result-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 18px; font-size: 12px; color: var(--studio-body); }
+.archive-result-heading > span { color: var(--studio-muted); }
+.archive-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 60px 20px; color: var(--studio-muted); text-align: center; }
 .archive-empty > .anticon { font-size: 26px; }
 .archive-error { margin: 10px 18px; }
 .archive-pagination > div { display: flex; gap: 8px; }
-.console-app .message-user-history { min-height: 22px; height: 22px; padding: 0 5px; font-size: 11px; color: #79718d; }
+.console-app .message-user-history { min-height: 22px; height: 22px; padding: 0 5px; font-size: 11px; color: var(--studio-muted); }
 .archive-results time { font-size: 10px; }
 /* A compact ledger for history; the live monitor keeps its own message layout. */
 .archive-results.message-list { gap: 4px; padding: 8px; }
@@ -39,3 +39,10 @@
 @media (max-width: 1100px) { .archive-filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .archive-filter-grid > .button { justify-self: start; } }
 @media (max-width: 1020px) { .archive-panel { flex: none; height: max(660px, calc(100dvh - 170px)); margin-inline: 14px; } }
 @media (max-width: 600px) { .archive-panel { height: max(880px, calc(100dvh - 170px)); } .archive-tools { padding: 12px; } .archive-result-heading { padding: 10px 12px; } .archive-result-heading > span { display: none; } .archive-pagination { gap: 8px; } }
+@media (max-width: 500px) {
+  .archive-filter-grid { gap: 10px; }
+  .archive-filter-grid .archive-view-select { grid-column: 1 / -1; }
+}
+@media (max-width: 360px) {
+  .archive-filter-grid { grid-template-columns: minmax(0, 1fr); }
+}

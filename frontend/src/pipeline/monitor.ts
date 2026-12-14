@@ -1,4 +1,5 @@
-import type { CollectorAuthStatus } from '../components/CollectorIdentity'
+export const loginLabels = { unchecked: '未检测', valid: '登录有效', expired: '已失效或未登录', unknown: '无法确认' }
+export type CollectorAuthStatus = 'configured' | 'anonymous' | 'configuration_error'
 
 export type Stats = { chat: number; gift: number; gift_quantity?: number; enter: number; like: number; online: number; total: number }
 export type Room = {
@@ -15,7 +16,7 @@ export type MaintenanceStatus = {
   vacuum_queued: boolean
   vacuum_running: boolean
 }
-export type Health = { frames: number; events: number; quarantine: number; rabbitmq: boolean; redis: boolean; database: boolean; transport?: 'local'; cache_backend?: 'sqlite'; version?: string; database_bytes?: number; wal_bytes?: number; maintenance?: MaintenanceStatus; collector: { online: boolean; spool_bytes?: number; spool_quarantine?: { files: number; bytes: number }; room_auth?: Record<string, { auth_status: CollectorAuthStatus }> } }
+export type Health = { frames: number; events: number; quarantine: number; rabbitmq: boolean; redis: boolean; database: boolean; transport?: 'local'; cache_backend?: 'sqlite'; version?: string; database_bytes?: number; wal_bytes?: number; maintenance?: MaintenanceStatus; collector: { online: boolean; spool_bytes?: number; spool_quarantine?: { files: number; bytes: number }; room_auth?: Record<string, { auth_status: CollectorAuthStatus; profile_name?: string; login_state?: keyof typeof loginLabels }> } }
 export const statusLabels: Record<string, string> = { connecting: '连接中', collecting: '采集中', reconnecting: '重连中', waiting_live: '等待开播', stopped: '已停止', failed: '连接失败', backpressured: '缓冲已满' }
 export const formatNumber = (value: number) => value.toLocaleString('zh-CN')
 export const formatBytes = (value: number) => {

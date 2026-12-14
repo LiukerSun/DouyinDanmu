@@ -1,0 +1,130 @@
+body { color: var(--studio-ink); background: var(--studio-wash); }
+.global-brand img { flex: none; }
+.global-brand strong { letter-spacing: .04em; }
+.console-app .studio-rail { background: white; border-right: 1px solid var(--studio-line); --toggle-top: 16px; overflow-y: auto; }
+.console-app .rail-link, .console-app .user-profile-button, .console-app .sidebar-toggle { color: var(--studio-body); }
+.console-app .rail-link:hover, .console-app .sidebar-toggle:hover, .console-app .user-profile-button:hover { color: var(--studio-accent); background: var(--studio-wash); }
+.console-app .rail-link.is-active { color: var(--studio-accent); background: var(--studio-soft); font-weight: 600; }
+.studio-rail nav { gap: 5px; margin-top: 0; }
+.console-app .studio-rail :is(.sidebar-label, .sidebar-service,.sidebar-version,.changelog-button,.user-profile-button small) { color: var(--studio-muted); font-size: 12px; }
+.sidebar-user { border-color: var(--studio-line); }
+.workspace-avatar, .room-avatar, .account-avatar, .login-form-icon { background: var(--studio-soft); color: var(--studio-accent); border: 0; }
+.global-header { border-color: var(--studio-line); }
+.global-header .global-brand { padding-left: 19px; }
+.console-app .global-header nav .button.is-active { color: var(--studio-accent); border-color: var(--studio-accent); }
+.global-context .good { box-shadow: 0 0 0 4px #dff7ee; margin-right: 3px; }
+.studio-workspace { padding-bottom: 20px; }
+.studio-header { min-height: 76px; padding-block: 16px; }
+.page-title h1 { letter-spacing: 0; font-size: 22px; }
+.console-app .button--secondary, .console-dialog .button--secondary { background: white; border-color: #d6dfed; color: var(--studio-body); }
+.console-app .button--secondary:hover, .console-dialog .button--secondary:hover { border-color: #aac3fc; color: var(--studio-accent); }
+.console-app .button--primary:hover, .console-dialog .button--primary:hover { background: #164aca; }
+.console-app .studio-search .search-field__group, .studio-select .select__trigger { background: #fff; border-color: #d6dfed; }
+.console-app .studio-search .search-field__input { font-size: 13px; }
+.console-app .studio-search .search-field__input::placeholder { color: #8291a9; }
+/* Keep focus visible inside scrolling lists, tabs and modal bodies. */
+button:where(:not(.channel-select-hitarea)):focus-visible, a:focus-visible, summary:focus-visible, select:focus,
+.console-dialog textarea:focus, .auth-field .input:focus, .ranking-date-range input:focus,
+.cookie-library input:focus, .cookie-picker input:focus, .audience-rank-custom .input:focus,
+.cookie-input-row:focus-within, .studio-select .select__trigger[data-focus-visible],
+.console-app .studio-search .search-field__group[data-focus-within],
+.channel-card:has(.channel-select-hitarea:focus-visible) {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: -2px;
+}
+.button--primary:focus-visible { outline-color: white; outline-offset: -4px; }
+:is(.auth-field, .cookie-library, .cookie-picker, .audience-rank-custom) input:focus { box-shadow: none; }
+.console-dialog .modal__heading, .page-title h1, .panel-heading h2 { color: var(--studio-ink); }
+.console-dialog { border-radius: 14px; }
+.console-grid, .archive-panel, .accounts { font-variant-numeric: tabular-nums; }
+.monitor-summary { display: grid; grid-template-columns: repeat(5,1fr); padding-block: 20px; border-bottom: 1px solid var(--studio-line); }
+.monitor-summary div { padding-inline: clamp(12px,2vw,34px); border-left: 1px solid var(--studio-line); }
+.monitor-summary div:first-child { border: 0; }
+.monitor-summary dt { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--studio-muted); }
+.monitor-summary dd { font-size: 25px; font-weight: 600; line-height: 1.15; margin-top: 6px; }
+.monitor-overview .rooms-tools { padding: 16px 18px 0; gap: 12px; }
+.monitor-overview .rooms-tools > .search-field { max-width: 400px; }
+.monitor-overview .room-filter-row { margin-left: auto; }
+.view-switch { gap: 3px; }
+.console-app .view-switch .button { width: 29px; height: 29px; color: var(--studio-muted); font-size: 16px; }
+.console-app .view-switch .button[aria-pressed=true] { background: var(--studio-soft); color: var(--studio-accent); }
+.monitor-overview .room-list { gap: 14px; padding: 8px 18px 18px; }
+.monitor-overview .channel-card { border-radius: 10px; padding: 14px 16px 9px; }
+.monitor-overview .channel-card:hover { border-color: #9fbaf6; box-shadow: 0 3px 10px #1734640d; }
+.monitor-overview .channel-card.is-stopped { opacity: 1; background: #fafbfd; border-style: solid; }
+.channel-card.is-stopped .room-avatar { background: #e9eef5; color: var(--studio-muted); }
+.channel-card .channel-profile strong { font-size: 15px; color: var(--studio-ink); }
+.channel-card .channel-profile { margin: 14px 0 6px; }
+.channel-account { color: var(--studio-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-account .anticon { margin-right: 6px; }
+.channel-card .channel-metrics { margin: 14px 0; }
+.channel-card .channel-metrics strong { color: var(--studio-ink); font-size: 16px; }
+.channel-card .channel-metrics span { font-size: 12px; }
+.channel-footer { margin-top: auto; }
+.console-app .channel-footer .button { color: var(--studio-body); }
+.console-app .channel-footer .button:hover { color: var(--studio-accent); }
+@media(min-width: 1150px) {
+  .compact-rooms .room-list { grid-template-columns: 1fr; gap: 0; padding-top: 0; }
+  .compact-rooms .channel-card { display: grid; grid-template-columns: 176px minmax(135px,1fr) minmax(95px,.75fr) minmax(220px,1.25fr) 230px; gap: 12px; align-items: center; padding: 10px 4px; border: 0; border-top: 1px solid var(--studio-line); border-radius: 0; }
+  .compact-rooms .channel-card:hover { background: var(--studio-wash); box-shadow: none; }
+  .compact-rooms .channel-card .channel-profile, .compact-rooms .channel-metrics, .compact-rooms .channel-footer { min-width: 0; margin: 0; border: 0; padding: 0; }
+  .compact-rooms .channel-card .channel-profile strong { font-size: 13px; }
+  .compact-rooms .channel-footer { grid-area: 1 / 5; }
+  .compact-rooms .channel-last-message { grid-column: 2/-1; padding: 0; border: 0; }
+  .compact-rooms .add-channel { min-height: 44px; margin-top: 8px; }
+}
+@media(max-width: 1149px) { .monitor-overview .view-switch { display: none; } }
+.conversation-panel .room-observation, .conversation-panel .active-room-summary { background: #f6f9ff; }
+.conversation-panel .room-live-metrics dd { color: var(--studio-ink); font-weight: 600; }
+.room-detail-view .conversation-panel > .panel-heading { background: white; }
+.archive-panel .archive-tools { background: #f8faff; border-block: 1px solid var(--studio-line); }
+.archive-panel .archive-result-heading { color: var(--studio-ink); font-weight: 600; border-bottom: 1px solid var(--studio-line); }
+.archive-panel .archive-results .sourced-message { border-bottom: 1px solid var(--studio-line); border-radius: 0; padding-block: 11px; }
+.archive-panel .archive-results .sourced-message:hover { background: var(--studio-wash); }
+@media(max-width:760px) {
+  .global-header .global-brand { padding-left: 14px; }
+  .page-title h1 { font-size: 18px; }
+  .monitor-summary { padding-block: 14px; }
+  .monitor-summary div { text-align: center; padding: 0; }
+  .monitor-summary dt { font-size: 11px; justify-content: center; }
+  .monitor-summary dd { font-size: 18px; }
+  .monitor-summary i { display: none; }
+  .monitor-overview .rooms-tools { padding-inline: 10px; }
+  .monitor-overview .room-filter-row { margin-left: 0; }
+  .monitor-overview .room-list { padding-inline: 10px; }
+}
+.room-quick-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.console-app .room-quick-actions .button { height: 32px; min-height: 32px; padding-inline: 10px; font-size: 12px; }
+.console-app .room-filter-row .filter-tabs .button { padding-inline: 10px; }
+.console-app :is(.filter-tabs,.room-content-tabs,.ranking-kind,.message-filters,.session-tabs) .button.is-active { color: var(--studio-accent); background: var(--studio-soft); }
+.console-app .room-content-tabs .button.is-active { box-shadow: inset 0 -2px var(--studio-accent); border-radius: 0; background: white; }
+.console-app .room-content-tabs .button { font-weight: 550; }
+.room-detail-view .room-observation { border-block: 1px solid var(--studio-line); }
+.room-detail-view .active-room-summary strong { overflow-wrap: anywhere; max-width: 15em; }
+.room-detail-view .room-live-metrics dt { color: var(--studio-muted); }
+.room-detail-view .room-live-metrics dd { font-size: 16px; }
+.ranking-table thead th, .session-table thead th { color: var(--studio-body); font-size: 13px; }
+:is(.session-table,.ranking-table) tbody td { border-color: #eaf0f6; }
+:is(.session-table,.ranking-table) tbody tr:hover { background: var(--studio-wash); }
+@media(max-width:760px) {
+  .console-app .room-quick-actions .button { padding-inline: 7px; }
+  .room-quick-actions { margin-left: 0; flex-wrap: wrap; }
+}
+
+/* Let the live feed use a single line when the sender and text fit. */
+@media (min-width: 761px) {
+  .room-detail-view .conversation-panel > .message-list { padding: 8px 12px; gap: 5px; background: white; }
+  .room-detail-view .conversation-panel > .message-list .sourced-message { padding: 8px 12px; border-radius: 5px; }
+  .room-detail-view .conversation-panel > .message-list .message-body { flex-flow: row wrap; align-items: center; gap: 4px 9px; }
+  .room-detail-view .conversation-panel > .message-list .message-meta { display: contents; }
+  .room-detail-view .conversation-panel > .message-list .message-meta time { order: -1; margin: 0 5px 0 0; }
+  .room-detail-view .conversation-panel > .message-list .message-content { order: 1; flex: 1 1 150px; min-width: 0; line-height: 22px; }
+  .room-detail-view .conversation-panel > .message-list .message-meta > .button { order: 2; min-height: 26px; height: 26px; padding: 0 5px; font-size: 12px; }
+  .room-detail-view .conversation-panel > .message-list .message-meta > strong { max-width: 14em; }
+}
+@media (min-width: 761px) and (max-height: 850px) {
+  .studio-workspace:has(.room-detail-view) { padding-bottom: 4px; }
+  .room-detail-view .conversation-panel > .message-list { padding-block: 3px; gap: 3px; }
+  .room-detail-view .conversation-panel > .message-list .sourced-message { padding-block: 4px; }
+  .room-detail-view .conversation-panel > .message-list .message-body { row-gap: 1px; }
+}

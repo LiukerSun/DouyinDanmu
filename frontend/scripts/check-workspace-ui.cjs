@@ -4,6 +4,16 @@ const { chromium } = require('playwright');
 const base = process.env.UI_BASE_URL || 'http://localhost:3000';
 const event = { event_id: 'ui-event', seq: '1', live_id: '123', timestamp: Date.now(), received_at_ms: Date.now(), type: 'chat', method: 'WebcastChatMessage', content: '界面测试消息', user_id: '42', user_name: '测试观众', user_level: 5, parse_status: 'decoded' };
 const room = { live_id: '123', source: 'douyin', enabled: true, status: 'collecting', detail: '', metadata_stale: false, stats: { chat: 1, gift: 0, enter: 1, like: 0, online: 1, total: 2 }, metadata: { room_id: '123', title: '测试直播间', live_status: 'live', checked_at_ms: Date.now(), live_started_at_ms: null, anchor: { nickname: '界面测试主播', avatar_url: '', display_id: '', signature: '' } } };
+async function checkInsetFocus(field, frame = field) {
+  await field.focus();
+  const fits = await frame.evaluate(el => {
+    const style = getComputedStyle(el);
+    const width = parseFloat(style.outlineWidth);
+    return width > 0 && width + parseFloat(style.outlineOffset) <= 0;
+  });
+  assert(fits, 'Focus outline must stay inside ' + frame);
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -20,6 +30,9 @@ const room = { live_id: '123', source: 'douyin', enabled: true, status: 'collect
       else if (url.pathname.endsWith('/snapshot')) data = { events: [event], state_events: [], through_seq: '1' };
       else if (url.pathname === '/api/messages/search') data = { events: [event], total: 1, next_before: null };
       else if (url.pathname === '/api/messages/detail') data = { event, debug_mode: debug, details: debug ? { decoded: { content: event.content }, payload_base64: 'AA==' } : null };
+      else if (url.pathname === '/api/settings/cookies') data = { profiles: Array.from({ length: 60 }, (_, i) => ({
+        id: String(i + 1), name: '采集账号' + (i + 1), state: i % 3 ? 'valid' : 'expired', rooms: i ? [] : ['123'], checkedAt: 1700000000000 + i,
+      })) };
       else if (url.pathname.endsWith('/douyin-cookie')) data = { live_id: '123', auth_status: 'anonymous' };
       else throw new Error('Unexpected API: ' + url.pathname);
       return route.fulfill({ json: data });
@@ -44,6 +57,29 @@ const room = { live_id: '123', source: 'douyin', enabled: true, status: 'collect
     assert(samples.every(s => Math.abs(s.width - s.edge) < 2), 'Content must move with sidebar');
     assert.equal(Math.round(samples.at(-1).width), 64);
     await page.getByRole('button', { name: '展开侧边栏', exact: true }).click();
+    await page.getByRole('button', { name: 'Cookie 管理' }).click();
+    const accounts = page.locator('.accounts tbody');
+    await accounts.first().waitFor();
+    assert.equal(await accounts.count(), 20);
+    await checkInsetFocus(page.getByLabel('绑定状态', { exact: true }));
+    await checkInsetFocus(page.getByLabel('每页账号数', { exact: true }));
+    await page.getByRole('button', { name: '下一页' }).click();
+    assert.match(await accounts.first().innerText(), /采集账号21/);
+    await page.getByRole('searchbox', { name: '搜索账号' }).fill('界面测试主播');
+    assert.equal(await accounts.count(), 1);
+    await accounts.first().getByRole('button', { name: /1 间/ }).click();
+    await page.getByText('解除绑定', { exact: true }).waitFor();
+    await page.getByRole('button', { name: '重置', exact: true }).click();
+    await page.getByLabel('每页账号数').selectOption('100');
+    assert.equal(await accounts.count(), 60);
+    await page.getByRole('button', { name: /已失效或未登录/ }).click();
+    assert.equal(await accounts.count(), 20);
+    await page.getByRole('button', { name: '上次检测' }).click();
+    assert.match(await accounts.first().innerText(), /采集账号58/);
+    await page.getByRole('button', { name: '监控台', exact: true }).click();
+    await page.getByRole('button', { name: '列表视图' }).click();
+    await page.locator('.compact-rooms').waitFor();
+    await page.getByRole('button', { name: '卡片视图' }).click();
     await page.getByRole('searchbox', { name: '搜索直播间' }).fill('不存在的主播');
     await page.getByText('没有匹配的直播间', { exact: true }).waitFor();
     await page.getByRole('button', { name: '清空房间搜索' }).click();
@@ -55,10 +91,13 @@ const room = { live_id: '123', source: 'douyin', enabled: true, status: 'collect
     assert.equal(await page.getByRole('radio', { name: '全部', exact: true }).getAttribute('aria-checked'), 'true');
     await page.getByRole('button', { name: /添加直播间$/ }).click();
     await page.getByLabel('直播间地址', { exact: true }).fill('123');
+    await checkInsetFocus(page.locator('#room-addresses'));
+    await checkInsetFocus(page.locator('.cookie-picker select:enabled'));
     await page.getByRole('button', { name: '取消', exact: true }).last().click();
     await page.getByRole('button', { name: '配置 界面测试主播', exact: true }).click();
     await page.getByRole('button', { name: '配置 Cookie', exact: true }).click();
     await page.getByLabel('Cookie 请求头', { exact: true }).fill('ui-test-only');
+    await checkInsetFocus(page.locator('#douyin-cookie-input'), page.locator('.cookie-input-row'));
     await page.getByRole('button', { name: '如何获取 Cookie？', exact: true }).click();
     await page.getByRole('link', { name: '抖音直播间', exact: true }).waitFor();
     await page.getByRole('button', { name: '关闭弹窗', exact: true }).click();
@@ -90,6 +129,7 @@ const room = { live_id: '123', source: 'douyin', enabled: true, status: 'collect
     await page.getByRole('button', { name: '关闭消息详情' }).click();
     await page.getByRole('button', { name: '个人信息', exact: true }).click();
     await page.getByLabel('当前密码', { exact: true }).waitFor();
+    await checkInsetFocus(page.getByLabel('当前密码', { exact: true }));
     assert.equal(await page.locator('.account-dialog form').count(), 1);
     await page.getByRole('button', { name: '关闭个人信息' }).click();
     await page.getByRole('button', { name: '服务管理', exact: true }).click();
@@ -102,6 +142,13 @@ const room = { live_id: '123', source: 'douyin', enabled: true, status: 'collect
     await page.getByRole('button', { name: '展开侧边栏', exact: true }).click();
     await page.getByRole('button', { name: '信息汇总', exact: true }).click();
     await page.getByRole('button', { name: '展开侧边栏', exact: true }).waitFor();
+    await page.locator('.archive-view-select .select__value').waitFor();
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const controls = page.locator('.studio-header .add-button, .archive-filter-grid .select__value');
+      assert(await controls.evaluateAll(nodes => nodes.every(el => el.scrollWidth <= el.clientWidth)), 'Clipped archive controls at ' + width);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Archive overflow at ' + width);
+    }
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert(await page.locator('.studio-rail').evaluate(el => parseFloat(getComputedStyle(el).transitionDuration) < .01));
     signedIn = false;
@@ -109,6 +156,7 @@ const room = { live_id: '123', source: 'douyin', enabled: true, status: 'collect
     await page.getByRole('heading', { name: '欢迎回来' }).waitFor();
     assert.equal(await page.locator('form').count(), 1);
     await page.getByLabel('密码', { exact: true }).fill('local-ui-test');
+    await checkInsetFocus(page.getByLabel('密码', { exact: true }));
     await page.getByRole('button', { name: '显示密码', exact: true }).click();
     assert.equal(await page.getByLabel('密码', { exact: true }).getAttribute('type'), 'text');
     assert.deepEqual(errors, []);

@@ -24,6 +24,7 @@
 #include <iostream>
 #include <map>
 #include <mutex>
+#include <regex>
 #include <sstream>
 #include <thread>
 #ifdef GetMessage
@@ -79,6 +80,12 @@ static void bind_body(Statement& s, int i, const std::string& plain) {
 // optimistic-concurrency clauses like WHERE body=?.
 static void bind_stored(Statement& s, int i, const std::string& raw, int type) {
     if(type==SQLITE_BLOB) s.blob(i,raw); else s.text(i,raw);
+}
+
+static constexpr char room_id_pattern[] = "[A-Za-z0-9_][A-Za-z0-9._]{0,31}";
+static bool valid_room_id(const std::string& id) {
+    static const std::regex pattern(room_id_pattern);
+    return id.size() <= 32 && std::regex_match(id, pattern);
 }
 
 #include "message_search.inc"
@@ -699,25 +706,26 @@ int main(int argc, char** argv) {
             auto detail=store.message_detail(id);if(detail.is_null()){res.status=404;send(res,{{"error","记录不存在"}});return;}send(res,message_detail_response(std::move(detail),options.debug));
         });
         http.Get("/api/messages/methods",[&](const httplib::Request& req,httplib::Response& res){send(res,store.message_methods(req.get_param_value("room")));});
+        const auto room_route = std::string("/api/rooms/(") + room_id_pattern + ")";
         http.Post("/api/rooms",[&](const httplib::Request& req,httplib::Response& res){
             auto data=json::parse(req.body,nullptr,false); if(data.is_discarded()){res.status=400;send(res,{{"error","Invalid JSON"}});return;}
             auto live=data.value("live_id",""); auto source=live=="demo"?"demo":"douyin";
-            if(live.empty() || live.size()>32 || (live!="demo" && live.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")!=std::string::npos)){res.status=400;send(res,{{"error","直播间号格式不正确"}});return;}
+            if(!valid_room_id(live)){res.status=400;send(res,{{"error","直播间号格式不正确"}});return;}
             store.target(live,source,true);res.status=202;send(res,{{"live_id",live},{"status","connecting"}});
         });
-        http.Delete(R"(/api/rooms/([a-zA-Z0-9]+))",[&](const httplib::Request& req,httplib::Response& res){auto live=req.matches[1].str();store.target(live,live=="demo"?"demo":"douyin",false);send(res,{{"status","stopped"}});});
-        http.Post(R"(/api/rooms/([a-zA-Z0-9]{1,32})/remove)",[&](const httplib::Request& req,httplib::Response& res){
+        http.Delete(room_route,[&](const httplib::Request& req,httplib::Response& res){auto live=req.matches[1].str();store.target(live,live=="demo"?"demo":"douyin",false);send(res,{{"status","stopped"}});});
+        http.Post(room_route + "/remove",[&](const httplib::Request& req,httplib::Response& res){
             const auto live=req.matches[1].str();
             if(!store.remove_target(live)){res.status=404;send(res,{{"error","直播间不存在"}});return;}
             send(res,{{"live_id",live},{"status","removed"}});
         });
-        http.Get(R"(/api/rooms/([a-zA-Z0-9]+)/snapshot)",[&](const httplib::Request& req,httplib::Response& res){send(res,store.snapshot(req.matches[1].str()));});
-        http.Get(R"(/api/rooms/([a-zA-Z0-9]+)/stats)",[&](const httplib::Request& req,httplib::Response& res){send(res,cache.stats(store,req.matches[1].str()));});
-        http.Get(R"(/api/rooms/([a-zA-Z0-9]{1,32})/sessions)",[&](const httplib::Request& req,httplib::Response& res){
+        http.Get(room_route + "/snapshot",[&](const httplib::Request& req,httplib::Response& res){send(res,store.snapshot(req.matches[1].str()));});
+        http.Get(room_route + "/stats",[&](const httplib::Request& req,httplib::Response& res){send(res,cache.stats(store,req.matches[1].str()));});
+        http.Get(room_route + "/sessions",[&](const httplib::Request& req,httplib::Response& res){
             try {send(res,store.sessions(req.matches[1].str(),Store::read_session_query(req)));}
             catch(const std::invalid_argument& e){res.status=400;send(res,{{"error",e.what()}});}
         });
-        http.Get(R"(/api/rooms/([a-zA-Z0-9]+)/events)",[&](const httplib::Request& req,httplib::Response& res){
+        http.Get(room_route + "/events",[&](const httplib::Request& req,httplib::Response& res){
             try {auto after=std::stoll(req.has_param("after_seq")?req.get_param_value("after_seq"):"0");if(after<0)throw std::invalid_argument("Invalid cursor");send(res,store.frontend_batch(req.matches[1].str(),after));}catch(...){res.status=400;send(res,{{"error","Invalid cursor"}});}
         });
         http.Get("/internal/targets",[&](const httplib::Request& req,httplib::Response& res){if(internal(req,res))send(res,store.rooms());});

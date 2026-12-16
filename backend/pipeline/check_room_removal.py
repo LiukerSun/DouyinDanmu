@@ -1,4 +1,4 @@
-"""Exercise monitor removal through the real HTTP API, using only an owned DB."""
+"""Exercise room IDs and monitor removal through the real HTTP API with an isolated DB."""
 import json
 import os
 from pathlib import Path
@@ -58,8 +58,36 @@ with tempfile.TemporaryDirectory(prefix="douyin-room-removal-") as directory:
             child.wait(timeout=5)
             raise
 
+    def check_room_ids():
+        for room in ("Stella1.0", "DLclub666.", "SiXi_666888", "_" + "a" * 31):
+            path = f"/api/rooms/{room}"
+            added = request("/api/rooms", "POST", {"live_id": room}, expected=202)
+            assert added["live_id"] == room
+            assert [target["live_id"] for target in request("/internal/targets")] == [room]
+            assert request(path + "/snapshot")["stats"] == request(path + "/stats")
+            request(path + "/sessions")
+            request(path + "/events")
+            request("/api/messages/search?room=" + room)
+            request("/api/analytics/chat-ranking?room=" + room)
+            request("/api/analytics/gift-ranking?room=" + room)
+            request(path, "DELETE")
+            assert request("/api/rooms")[0]["status"] == "stopped"
+            assert request(path + "/remove", "POST") == {"live_id": room, "status": "removed"}
+            assert request("/api/rooms") == []
+
+        request("/api/rooms", "POST", {"live_id": ""}, expected=400)
+        request("/api/messages/search?room=")  # Empty filter searches all rooms.
+        for room in (".leading", "bad-id", "a" * 33):
+            request("/api/rooms", "POST", {"live_id": room}, expected=400)
+            request("/api/messages/search?room=" + room, expected=400)
+            request(f"/api/rooms/{room}/snapshot", expected=404)
+            request(f"/api/rooms/{room}", "DELETE", expected=404)
+        assert request("/api/rooms") == []
+        print("PASS room IDs HTTP: dots, underscores, length boundaries and invalid IDs")
+
     child = start()
     try:
+        check_room_ids()
         request("/api/rooms", "POST", {"live_id": "111"}, expected=202)
         request("/api/rooms", "POST", {"live_id": "222"}, expected=202)
         request("/api/rooms/111", "DELETE")

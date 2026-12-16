@@ -54,7 +54,7 @@
 
 ## Windows 便携版
 
-[下载 v2.7.3 Windows 便携包](https://github.com/LiukerSun/DouyinDanmu/releases/download/v2.7.3/DouyinDanmu-win-x64-portable.zip) · [SHA256 校验文件](https://github.com/LiukerSun/DouyinDanmu/releases/download/v2.7.3/DouyinDanmu-win-x64-portable.zip.sha256) · [Release 页面](https://github.com/LiukerSun/DouyinDanmu/releases/tag/v2.7.3)
+打开[最新正式版（Windows x64 便携版）](https://github.com/LiukerSun/DouyinDanmu/releases/latest)，从同一发布页下载 ZIP 和对应的 SHA256 校验文件。
 
 系统要求：**Windows 10（1903 或更新版本）/ Windows 11，x64**。运行环境已包含在发布包中，无需安装 Docker、Node.js、数据库或编译器。
 

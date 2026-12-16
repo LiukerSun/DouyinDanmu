@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-    tags: ['v*']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
@@ -17,6 +17,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Check release tag against VERSION
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          version=$(node portable/version.cjs check)
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Expected tag v$version, got $GITHUB_REF_NAME"
+            exit 1
+          fi
 
       - name: Install MinGW-w64 UCRT64 and Ninja
         id: msys2
@@ -57,3 +67,56 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: windows-stable-release
+    env:
+      PACKAGE: DouyinDanmu-win-x64-portable
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.PACKAGE }}
+
+      - name: Verify archive and extract release notes
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re, zipfile
+
+          tag = os.environ['GITHUB_REF_NAME']
+          name = os.environ['PACKAGE']
+          archive = pathlib.Path(name + '.zip')
+          expected = pathlib.Path(name + '.zip.sha256').read_text().strip().lower()
+          if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
+              raise SystemExit('ZIP checksum mismatch')
+          with zipfile.ZipFile(archive) as package:
+              version = package.read(name + '/VERSION').decode().strip()
+              changelog = package.read(name + '/CHANGELOG.md').decode()
+          if tag != 'v' + version:
+              raise SystemExit('Package version does not match tag')
+          sections = re.split(r'^## ', changelog, flags=re.M)[1:]
+          notes = [s.partition('\n')[2].strip() for s in sections
+                   if re.match(re.escape(tag) + r'(?=[（(\s]|$)', s)]
+          if len(notes) != 1 or not notes[0] or '待补充更新说明' in notes[0]:
+              raise SystemExit('Complete CHANGELOG.md before releasing')
+          pathlib.Path('notes.md').write_text(notes[0] + '\n')
+          PY
+
+      - name: Publish new stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          if [[ "$latest" == "$GITHUB_REF_NAME" || "$(printf '%s\n' "$latest" "$GITHUB_REF_NAME" | sort -V | tail -1)" != "$GITHUB_REF_NAME" ]]; then
+            echo "Refusing to replace $latest with $GITHUB_REF_NAME"
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md \
+            "$PACKAGE.zip" "$PACKAGE.zip.sha256"

@@ -221,7 +221,17 @@ powershell -ExecutionPolicy Bypass -File portable/build-windows.ps1
 
 应用版本只维护源码根目录 `VERSION`，后端、Windows 文件属性、便携包与更新检查都读取它。`node portable/version.cjs check` 验证当前版本；使用 `patch`、`minor`、`major` 或明确版本号（如 `node portable/version.cjs 2.6.0`）递增版本并创建更新记录条目，发布前补全 `CHANGELOG.md`。
 
-发布更新时，将构建出的 `DouyinDanmu-win-x64-portable.zip` 和同名 `.sha256` 文件上传至本仓库的正式 GitHub Release，标签使用 `v` 加 `VERSION`（如 `v2.6.0`），并设为最新发布。若自定义了输出目录名，上传时仍需使用上述固定资产名。程序跳过草稿、预发布和旧版本；一键更新要求 GitHub 提供的 SHA256、包内逐文件 manifest、`VERSION` 与 `update.json` 均通过校验。只有 Git 标签而没有 Release/安装包时，不会提供一键更新。
+### GitHub Actions 自动发布
+
+推送到 `master` 或手动运行 [Windows x64 portable](https://github.com/LiukerSun/DouyinDanmu/actions/workflows/windows-x64.yml) 会构建并测试便携包，产物保留 14 天。只有推送形如 `v2.8.1` 的正式版本标签才会自动发布。请先提交并推送版本号、更新记录和待发布的代码，再在该提交上执行：
+
+```bash
+tag="v$(node portable/version.cjs check)" && git tag "$tag" && git push origin "refs/tags/$tag"
+```
+
+标签必须与 `VERSION` 一致，且版本高于当前 Latest。Windows 测试和验收通过后，发布任务校验 ZIP 的 SHA256 和包内版本，从包内 `CHANGELOG.md` 提取该版本的更新说明。缺少说明或仍有占位文字时停止发布。成功后自动创建正式 GitHub Release，上传 `DouyinDanmu-win-x64-portable.zip` 和同名 `.sha256` 文件，并标记为 Latest。
+
+程序跳过草稿、预发布和旧版本；一键更新要求 GitHub 提供的 SHA256、包内逐文件 manifest、`VERSION` 与 `update.json` 均通过校验。只有 Git 标签而没有 Release/安装包时，不会提供一键更新。
 
 ## 使用限制
 

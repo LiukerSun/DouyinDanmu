@@ -1,0 +1,59 @@
+name: Windows x64 portable
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install MinGW-w64 UCRT64 and Ninja
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-ninja
+
+      - name: Build, test and package
+        shell: pwsh
+        env:
+          MSYS_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+        run: |
+          $env:PATH = "$env:MSYS_ROOT\ucrt64\bin;$env:PATH"
+          $env:CC = 'gcc'
+          $env:CXX = 'g++'
+          gcc --version
+          cmake --version
+          ./portable/build-windows.ps1 -OutputDirectory "$env:GITHUB_WORKSPACE/release/DouyinDanmu-win-x64-portable"
+
+      - name: Verify portable app on Windows
+        shell: pwsh
+        run: |
+          $package = 'release/DouyinDanmu-win-x64-portable'
+          if ((Get-FileHash "$package.zip").Hash -ne (Get-Content "$package.zip.sha256" -Raw).Trim()) {
+            throw 'ZIP checksum mismatch'
+          }
+          & "./$package/runtime/node.exe" portable/verify-release.cjs $package (Get-Content VERSION -Raw).Trim()
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DouyinDanmu-win-x64-portable
+          path: |
+            release/DouyinDanmu-win-x64-portable.zip
+            release/DouyinDanmu-win-x64-portable.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
